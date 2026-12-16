@@ -44,3 +44,10 @@ test('verified Neon identity exchanges for existing opaque session; library uses
  const lib=await account(new Request(ORIGIN+'/api/workshop-account?view=library',{headers:{Cookie:'__Host-tgw-workshop='+token}}),async(url)=>url.endsWith('/me')?res({user,admin:true,games:['game1'],access:[]}):res([{key:'game1',title:'Owned',canDownload:true},{key:'other',title:'Other'}]));
  assert.deepEqual((await lib.json()).games.map(g=>g.id),['game1']);
 });
+test('production-compatible upstream fetch forbids redirect without unsupported error mode',async()=>{
+ const req=new Request(ORIGIN+'/api/workshop-account?view=health');
+ const ok=await account(req,async(url,opts)=>{assert.equal(url,SERVICE+'/me');assert.equal(opts.redirect,'manual');assert.equal(opts.headers.Authorization,undefined);return res({error:'Sign in.'},401)});
+ assert.equal(ok.status,200);assert.deepEqual(await ok.json(),{available:true});
+ const redirected=await account(req,async()=>new Response(null,{status:302,headers:{Location:'https://example.invalid'}}));
+ assert.equal(redirected.status,503);
+});

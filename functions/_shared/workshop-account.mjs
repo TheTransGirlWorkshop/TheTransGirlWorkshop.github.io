@@ -12,7 +12,12 @@ const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':
 function json(data,status=200,cookies=[]){const h=new Headers(headers);for(const c of cookies)h.append('Set-Cookie',c);return new Response(JSON.stringify(data),{status,headers:h})}
 async function api(fetcher,path,token,body,method='GET'){
  const h={Accept:'application/json'};if(token)h.Authorization='Bearer '+token;if(body!==undefined)h['Content-Type']='application/json';
- return fetcher(SERVICE+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(12000)});
+ const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);
+ try{
+  const r=await fetcher(SERVICE+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body),redirect:'manual',signal:controller.signal});
+  if(r.status>=300&&r.status<400)throw Error('Unexpected upstream redirect.');
+  return r;
+ }finally{clearTimeout(timer);}
 }
 async function profile(fetcher,token){
  const r=await api(fetcher,'/me',token);
@@ -33,6 +38,7 @@ export async function account(req,fetcher=fetch){
  try{
   const t=sessionToken(req);
   if(req.method==='GET'){
+   if(new URL(req.url).searchParams.get('view')==='health'){const r=await api(fetcher,'/me',null);return json({available:r.status===401},r.status===401?200:503);}
    if(!t)return json({signedIn:false});
    const p=await profile(fetcher,t);if(!p)return json({signedIn:false},200,[cookie(SESSION,'',0)]);
    if(new URL(req.url).searchParams.get('view')==='library'){
