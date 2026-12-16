@@ -26,6 +26,16 @@ test('signed owner draft, optimistic concurrency, explicit publish, immutable au
  assert.equal((await (await onRequestGet({env})).json()).products[0].name,'Changed title');
  assert.equal((await (await admin('audit')).json()).events.length,5);
  assert.throws(()=>sqlite.exec('DELETE FROM catalogue_audit'));
- assert.equal((await (await admin('sales')).json()).available,false);
+ const saved=await (await admin('catalogue')).json();saved.draft.products[1].name='Unpublished unrelated edit';
+ assert.equal((await admin('save',{revision:5,value:saved.draft,reason:'unrelated draft'})).status,200);
+ assert.equal((await admin('quick',{revision:6,slug:first.slug,operation:'hide',reason:'hide live',confirm:true})).status,200);
+ const hidden=await (await admin('catalogue')).json();
+ assert.equal(hidden.published.products[0].visibility,'Hidden');assert.equal(hidden.draft.products[1].name,'Unpublished unrelated edit');
+ assert.notEqual(hidden.published.products[1].name,'Unpublished unrelated edit');
+ assert.equal((await (await onRequestGet({env})).json()).products.some(x=>x.slug===first.slug),false);
+ assert.equal((await admin('quick',{revision:7,slug:first.slug,operation:'show',reason:'restore live',confirm:true})).status,200);
+ assert.equal((await (await onRequestGet({env})).json()).products.some(x=>x.slug===first.slug),true);
+ assert.equal((await admin('quick',{revision:8,slug:first.slug,operation:'discontinue',reason:'unauthorised',confirm:true},false)).status,403);
+  assert.equal((await (await admin('sales')).json()).available,false);
  }finally{globalThis.fetch=original;sqlite.close();}
 });

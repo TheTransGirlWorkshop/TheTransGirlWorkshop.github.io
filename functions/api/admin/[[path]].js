@@ -19,7 +19,7 @@ export async function onRequest({request,env,params}){
   if(request.method==='GET'&&action==='sales'){
    return response({available:false,reason:'Existing payment service and ledger must be audited and connected before verified revenue reporting. No synthetic data.'});
   }
-  if(request.method!=='POST'||!['save','publish','revert'].includes(action))return response({error:'Unknown operation'},404);
+  if(request.method!=='POST'||!['save','publish','revert','quick'].includes(action))return response({error:'Unknown operation'},404);
   if(!sameOrigin(request)||!request.headers.get('Content-Type')?.startsWith('application/json'))return response({error:'Same-origin JSON required'},403);
   const body=await request.text();
   if(body.length>1000000)return response({error:'Request too large'},413);
@@ -30,7 +30,23 @@ export async function onRequest({request,env,params}){
   if(!row)return response({error:'Catalogue not seeded'},503);
   if(row.revision!==input.revision)return response({error:'Revision changed; reload before saving'},409);
   let draft=row.draft, pub=row.published, pubRev=row.published_revision;
-  if(action==='save'){
+  let auditAction=action;
+  if(action==='quick'){
+   if(input.confirm!==true||!['hide','show','released','discontinue'].includes(input.operation)||typeof input.slug!=='string')return response({error:'Valid confirmed product action required'},400);
+   const live=JSON.parse(pub),working=JSON.parse(draft);
+   if(!live.products.some(p=>p.slug===input.slug))return response({error:'Publish this product before using live controls'},404);
+   function change(c){
+    const p=c.products.find(x=>x.slug===input.slug);if(!p)throw Error('Product missing');
+    if(input.operation==='hide'){p.visibility='Hidden';if(['Paid purchase','Free claim'].includes(p.availability))p.availability='Temporarily unavailable';}
+    if(input.operation==='show')p.visibility='Public';
+    if(input.operation==='released'){p.release='Released';if(input.actualDate!==undefined)p.actualDate=input.actualDate;}
+    if(input.operation==='discontinue'){p.release='Discontinued';p.visibility='Hidden';p.availability='Not available';}
+    if(p.visibility!=='Public')c.cms.featured=c.cms.featured.filter(id=>id!==p.slug);
+    return JSON.stringify(validateCatalogue(c));
+   }
+   try{pub=change(live);draft=change(working)}catch(e){return response({error:e.message},400)}
+   pubRev=row.revision+1;auditAction='publish';
+  } else if(action==='save'){
    try{const checked=validateCatalogue(input.value); for(const old of JSON.parse(row.published).products){if(!checked.products.some(p=>p.slug===old.slug))throw Error('Published product identifiers cannot be removed; archive using visibility');} draft=JSON.stringify(checked)}catch(e){return response({error:e.message},400)}
   } else if(action==='publish'){
    if(input.confirm!==true)return response({error:'Publication confirmation required'},400);
@@ -43,7 +59,7 @@ export async function onRequest({request,env,params}){
    try{draft=pub=JSON.stringify(validateCatalogue(JSON.parse(rev.after_published)))}catch(e){return response({error:e.message},400)}
    pubRev=row.revision+1;
   }
-  const result=await db.prepare('UPDATE catalogue SET draft=?,published=?,revision=revision+1,published_revision=?,actor=?,action=?,reason=?,changed_at=CURRENT_TIMESTAMP WHERE id=1 AND revision=?').bind(draft,pub,pubRev,actor.id,action,input.reason,input.revision).run();
+  const result=await db.prepare('UPDATE catalogue SET draft=?,published=?,revision=revision+1,published_revision=?,actor=?,action=?,reason=?,changed_at=CURRENT_TIMESTAMP WHERE id=1 AND revision=?').bind(draft,pub,pubRev,actor.id,auditAction,input.reason,input.revision).run();
   return result.meta.changes===1?response({revision:row.revision+1,published_revision:pubRev}):response({error:'Revision conflict'},409)
  }catch(e){console.error('Admin operation failed',action);return response({error:'Operation unavailable'},503)}
 }
