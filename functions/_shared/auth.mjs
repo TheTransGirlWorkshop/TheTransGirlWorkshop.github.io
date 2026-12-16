@@ -20,3 +20,9 @@ export async function verifyAccess(request,env,fetcher=fetch,now=Date.now()/1000
 }
 export function sameOrigin(req){return req.headers.get('Origin')===new URL(req.url).origin && req.headers.get('Sec-Fetch-Site')!=='cross-site'}
 export function response(data,status=200){return new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})}
+
+import {verifyOwner} from './owner-auth.mjs';
+export async function verifyAdmin(request,env){
+  if(env.ADMIN_BOOTSTRAP) return verifyOwner(request,env);
+  return verifyAccess(request,env);
+}

@@ -1,0 +1,22 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {ownerEndpoint,ownerSchema,verifyOwner,totpCode} from '../functions/_shared/owner-auth.mjs';
+test('owner enrollment, MFA, session, replay and logout',async()=>{
+ const sqlite=new DatabaseSync(':memory:');ownerSchema.forEach(x=>sqlite.exec(x));
+ const db={prepare(sql){let args=[];return {bind(...a){args=a;return this},async first(){return sqlite.prepare(sql).get(...args)},async run(){return {meta:{changes:Number(sqlite.prepare(sql).run(...args).changes)}}}}}};
+ const env={ADMIN_BOOTSTRAP:'test-only-'.repeat(5),TGW_CATALOGUE_DB:db};
+ const url='https://thetransgirlworkshop.com/api/owner-login',origin=new URL(url).origin;
+ const req=(body,cookie,source=origin)=>new Request(url,{method:body?'POST':'GET',headers:{Origin:source,'Content-Type':'application/json','CF-Connecting-IP':'test',...(cookie?{Cookie:cookie}:{})},body:body?JSON.stringify(body):undefined});
+ const seed='JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',step=Math.floor(Date.now()/30000);
+ const body={action:'setup',email:'admin@thetransgirlworkshop.com',password:'this-is-a-test-password',bootstrap:env.ADMIN_BOOTSTRAP,seed,code:await totpCode(seed,step)};
+ assert.equal((await (await ownerEndpoint(req(),env)).json()).setup,true);
+ assert.equal((await ownerEndpoint(req({...body,bootstrap:'wrong'}),env)).status,403);
+ const result=await ownerEndpoint(req(body),env);assert.equal(result.status,200);const cookie=result.headers.get('Set-Cookie').split(';')[0];
+ assert.match(result.headers.get('Set-Cookie'),/Secure; HttpOnly; SameSite=Strict/);
+ assert.equal((await verifyOwner(req(undefined,cookie),env)).email,body.email);
+ assert.equal((await ownerEndpoint(req(body),env)).status,403);
+ assert.equal((await ownerEndpoint(req({...body,action:'login'}),env)).status,401);
+ assert.equal((await ownerEndpoint(req({...body,action:'login',code:await totpCode(seed,step+1)}),env)).status,200);
+ assert.equal((await ownerEndpoint(req({action:'logout'},cookie,'https://evil.example'),env)).status,403);
+ assert.equal((await ownerEndpoint(req({action:'logout'},cookie),env)).status,200);
+ await assert.rejects(verifyOwner(req(undefined,cookie),env));
+ sqlite.close();
+});

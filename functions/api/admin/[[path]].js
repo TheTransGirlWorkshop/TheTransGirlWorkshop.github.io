@@ -1,12 +1,12 @@
-import {verifyAccess,sameOrigin,response} from '../../_shared/auth.mjs';
+import {verifyAdmin,sameOrigin,response} from '../../_shared/auth.mjs';
 import {validateCatalogue} from '../../_shared/policy.mjs';
 export async function onRequest({request,env,params}){
  let actor;
- try{actor=await verifyAccess(request,env)}catch{return response({error:'Administrator authentication required'},403)}
+ try{actor=await verifyAdmin(request,env)}catch{return response({error:'Administrator authentication required'},403)}
  const db=env.TGW_CATALOGUE_DB;
  const action=(params.path||[]).join('/');
  if(action==='session'&&request.method==='GET')return response({actor});
- if(!db)return response({error:'Staging catalogue database is not configured'},503);
+ if(!db)return response({error:'Catalogue database is not configured'},503);
  try{
   if(request.method==='GET'&&action==='catalogue'){
    const row=await db.prepare('SELECT draft,published,revision,published_revision FROM catalogue WHERE id=1').first();
