@@ -36,6 +36,18 @@ test('signed owner draft, optimistic concurrency, explicit publish, immutable au
  assert.equal((await admin('quick',{revision:7,slug:first.slug,operation:'show',reason:'restore live',confirm:true})).status,200);
  assert.equal((await (await onRequestGet({env})).json()).products.some(x=>x.slug===first.slug),true);
  assert.equal((await admin('quick',{revision:8,slug:first.slug,operation:'discontinue',reason:'unauthorised',confirm:true},false)).status,403);
+ const beforeDirect=await (await admin('catalogue')).json();
+ const edited={...beforeDirect.draft.products[2],release:'Released',development:'Not specified'};
+ assert.equal((await admin('publish-product',{revision:8,slug:edited.slug,value:edited,reason:'missing confirmation'})).status,400);
+ assert.equal((await admin('publish-product',{revision:7,slug:edited.slug,value:edited,reason:'stale',confirm:true})).status,409);
+ assert.equal((await admin('publish-product',{revision:8,slug:edited.slug,value:edited,reason:'direct publication',confirm:true})).status,200);
+ const afterDirect=await (await admin('catalogue')).json();
+ assert.equal(afterDirect.published_revision,9);
+ assert.equal(afterDirect.published.products.find(x=>x.slug===edited.slug).release,'Released');
+ assert.equal(afterDirect.draft.products[1].name,'Unpublished unrelated edit');
+ assert.notEqual(afterDirect.published.products[1].name,'Unpublished unrelated edit');
+ assert.equal((await (await onRequestGet({env})).json()).products.find(x=>x.slug===edited.slug).release,'Released');
+ assert.equal((await (await admin('audit')).json()).events[0].action,'publish');
   assert.equal((await (await admin('sales')).json()).available,false);
  }finally{globalThis.fetch=original;sqlite.close();}
 });

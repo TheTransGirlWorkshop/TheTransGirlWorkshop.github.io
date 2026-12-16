@@ -1,0 +1,5 @@
+.tgw-product-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(270px,1fr);gap:24px;align-items:start;margin:22px 0 36px}
+.tgw-product-layout .game-media{display:block;width:100%;height:auto;border-radius:8px;margin:0}
+.tgw-product-info{padding:24px;display:flex;flex-direction:column;gap:16px}
+.tgw-product-info p,.tgw-product-info h2{margin:0}.tgw-product-info .button{width:100%;text-align:center}.tgw-product-price{font-size:1.6rem}.tgw-product-info [data-purchase-message]{margin-top:8px;font-size:.9rem}.tgw-product-info a:last-child{align-self:flex-start}
+@media(max-width:760px){.tgw-product-layout{grid-template-columns:1fr}}

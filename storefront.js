@@ -107,7 +107,7 @@ if (dialog && dialog.showModal) {
     dialog.showModal();
     query.focus();
     request ||= fetch('/api/catalogue', {cache:'no-store'})
-      .then(async response => { if (response.ok) { const catalogue = await response.json(); return {ok:true,json:async()=>catalogue.products.map(p=>({name:p.name,url:'/product/?id='+encodeURIComponent(p.slug),keywords:[p.summary,p.kind,...p.groups].join(' ')}))}; } if(response.status===503) throw Error('Catalogue unavailable'); return fetch('/marketplace-index.json'); })
+      .then(async response => { if (response.ok) { const catalogue = await response.json(); return {ok:true,json:async()=>catalogue.products.map(p=>({name:p.name,url:p.url,keywords:[p.summary,p.kind,...p.groups].join(' ')}))}; } if(response.status===503) throw Error('Catalogue unavailable'); return fetch('/marketplace-index.json'); })
       .then(response => {
         if (!response.ok) throw new Error('Search index unavailable');
         return response.json();

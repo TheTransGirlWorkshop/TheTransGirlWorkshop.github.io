@@ -27,6 +27,8 @@ async function refresh(){
  $('account-name').textContent=p.user.name||p.user.email;$('account-email').textContent=p.user.email;$('admin-link').hidden=!p.admin;
  const returnAdmin=new URLSearchParams(location.search).get('return')==='admin';
  if(returnAdmin&&p.admin){location.replace('/admin/');return}
+ const params=new URLSearchParams(location.search),slug=params.get('slug');
+ if(params.get('return')==='product'&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(slug||'')){location.replace(slug==='obscura-index'?'/projects/obscura-index':'/product/?id='+encodeURIComponent(slug));return}
  message(returnAdmin?'This account does not have owner access.':'You are signed in.');
  const list=$('owned-games');list.replaceChildren();
  try{const library=await request(null,{},'?view=library');

@@ -1,5 +1,5 @@
 import {verifyAdmin,sameOrigin,response} from '../../_shared/auth.mjs';
-import {validateCatalogue} from '../../_shared/policy.mjs';
+import {validateCatalogue,validateProduct} from '../../_shared/policy.mjs';
 export async function onRequest({request,env,params}){
  let actor;
  try{actor=await verifyAdmin(request,env)}catch{return response({error:'Administrator authentication required'},403)}
@@ -19,7 +19,7 @@ export async function onRequest({request,env,params}){
   if(request.method==='GET'&&action==='sales'){
    return response({available:false,reason:'Existing payment service and ledger must be audited and connected before verified revenue reporting. No synthetic data.'});
   }
-  if(request.method!=='POST'||!['save','publish','revert','quick'].includes(action))return response({error:'Unknown operation'},404);
+  if(request.method!=='POST'||!['save','publish','revert','quick','publish-product'].includes(action))return response({error:'Unknown operation'},404);
   if(!sameOrigin(request)||!request.headers.get('Content-Type')?.startsWith('application/json'))return response({error:'Same-origin JSON required'},403);
   const body=await request.text();
   if(body.length>1000000)return response({error:'Request too large'},413);
@@ -31,7 +31,16 @@ export async function onRequest({request,env,params}){
   if(row.revision!==input.revision)return response({error:'Revision changed; reload before saving'},409);
   let draft=row.draft, pub=row.published, pubRev=row.published_revision;
   let auditAction=action;
-  if(action==='quick'){
+  if(action==='publish-product'){
+   if(input.confirm!==true||typeof input.slug!=='string'||!input.value||input.value.slug!==input.slug)return response({error:'Confirmed product and stable identifier required'},400);
+   try{
+    const checked=validateProduct(input.value),live=JSON.parse(pub),working=JSON.parse(draft);
+    const replace=c=>{const i=c.products.findIndex(p=>p.slug===checked.slug);if(i<0)c.products.push(checked);else c.products[i]=checked;if(checked.visibility!=='Public')c.cms.featured=c.cms.featured.filter(id=>id!==checked.slug);return JSON.stringify(validateCatalogue(c));};
+    // Save and publish only this product. Other staged products and CMS changes remain private.
+    draft=replace(working);pub=replace(live);
+   }catch(e){return response({error:e.message},400)}
+   pubRev=row.revision+1;auditAction='publish';
+  }else if(action==='quick'){
    if(input.confirm!==true||!['hide','show','released','discontinue'].includes(input.operation)||typeof input.slug!=='string')return response({error:'Valid confirmed product action required'},400);
    const live=JSON.parse(pub),working=JSON.parse(draft);
    if(!live.products.some(p=>p.slug===input.slug))return response({error:'Publish this product before using live controls'},404);
