@@ -50,6 +50,7 @@ form.addEventListener('submit',async e=>{
    try{const issued=await auth.token();if(issued?.data?.token)token=issued.data.token}catch{}
    if(typeof token!=='string'||token.split('.').length!==3){const session=await auth.getSession();token=session?.data?.session?.token;}
    if(typeof token!=='string'||token.split('.').length!==3)throw Error('Unable to establish your session. Please try again.');
+   message('Identity confirmed. Connecting to your Workshop library…');
    await request('connect',{identityToken:token});
    await refresh();
   }

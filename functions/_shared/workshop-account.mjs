@@ -12,7 +12,7 @@ const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':
 function json(data,status=200,cookies=[]){const h=new Headers(headers);for(const c of cookies)h.append('Set-Cookie',c);return new Response(JSON.stringify(data),{status,headers:h})}
 async function api(fetcher,path,token,body,method='GET'){
  const h={Accept:'application/json'};if(token)h.Authorization='Bearer '+token;if(body!==undefined)h['Content-Type']='application/json';
- const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);
+ const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),45000);
  try{
   const r=await fetcher(SERVICE+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body),redirect:'manual',signal:controller.signal});
   if(r.status>=300&&r.status<400)throw Error('Unexpected upstream redirect.');
@@ -22,7 +22,7 @@ async function api(fetcher,path,token,body,method='GET'){
 async function profile(fetcher,token){
  const r=await api(fetcher,'/me',token);
  if(r.status===401||r.status===403)return null;
- if(!r.ok)throw Error('Account service unavailable.');
+ if(!r.ok)throw Error('Profile request failed ('+r.status+').');
  const p=await r.json(), u=p.user;
  if(!u||u.emailVerified!==true||u.banned||typeof u.id!=='string'||typeof u.email!=='string')return null;
  return {user:{id:u.id,name:typeof u.name==='string'?u.name:'',email:u.email},admin:p.admin===true,games:Array.isArray(p.games)?p.games.filter(x=>typeof x==='string'):[],access:Array.isArray(p.access)?p.access.map(x=>({gameId:x.gameId,canDownload:x.canDownload===true,availableAt:x.availableAt??null})):[]};
@@ -35,6 +35,7 @@ export async function verifyWorkshopOwner(req,fetcher=fetch){
 export async function account(req,fetcher=fetch){
  if(new URL(req.url).origin!==ORIGIN)return json({error:'Unavailable on this host.'},403);
  if(req.method==='POST'&&(req.headers.get('Origin')!==ORIGIN||req.headers.get('Sec-Fetch-Site')==='cross-site'))return json({error:'Invalid origin.'},403);
+ let stage='request';
  try{
   const t=sessionToken(req);
   if(req.method==='GET'){
@@ -55,18 +56,23 @@ export async function account(req,fetcher=fetch){
    // A verified Neon identity is exchanged through the existing native-session service.
    if(t&&await profile(fetcher,t))return json({error:'Already signed in.'},409);
    if(typeof identityToken!=='string'||identityToken.length>4096||! /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(identityToken))return json({error:'Sign in again.'},401);
+   stage='identity-profile';
    const original=await profile(fetcher,identityToken);
    if(!original)return json({error:'Verify your email and sign in again.'},403);
    const verifier=b64(crypto.getRandomValues(new Uint8Array(32))), challenge=b64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+   stage='device-start';
    const started=await api(fetcher,'/device/start',null,{challenge},'POST');
    if(!started.ok)return json({error:'Account service is busy. Try again shortly.'},503);
    const d=await started.json();
    if(!randomPattern.test(d.device)||! /^[A-Z0-9_-]{10}$/.test(d.userCode)||d.verificationUrl!==SERVICE+'/#device='+d.userCode)throw Error('Invalid device');
+   stage='device-approve';
    const approval=await api(fetcher,'/device/approve',identityToken,{userCode:d.userCode},'POST');
    if(!approval.ok)return json({error:'Unable to connect your account.'},403);
+   stage='device-poll';
    const polled=await api(fetcher,'/device/poll',null,{device:d.device,verifier},'POST');
    if(!polled.ok)throw Error('Session exchange failed');
    const result=await polled.json();if(!tokenPattern.test(result.token))throw Error('Invalid session');
+   stage='session-profile';
    const p=await profile(fetcher,result.token);
    if(!p||p.user.id!==original.user.id){await api(fetcher,'/logout',result.token,undefined,'POST');return json({error:'Unable to connect your account.'},403)}
    return json({signedIn:true,admin:eligible(p)},200,[cookie(SESSION,result.token,604800),cookie(DEVICE,'',0)]);
@@ -98,5 +104,5 @@ export async function account(req,fetcher=fetch){
    return json({ok:true},200,[cookie(SESSION,'',0),cookie(DEVICE,'',0)]);
   }
   return json({error:'Unknown action.'},400);
- }catch{return json({error:'Account service unavailable. Try again shortly.'},503);}
+ }catch(e){const detail=e?.name==='AbortError'?'timeout':(e?.message?.match(/^Profile request failed \((\d{3})\)\.$/)?.[1]||'connection');console.warn('TGW account request failed',stage,detail);return json({error:'Account service unavailable. Reference: '+stage+'-'+detail+'.',code:stage+'-'+detail},503);}
 }
