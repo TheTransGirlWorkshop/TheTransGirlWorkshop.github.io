@@ -120,7 +120,7 @@ def write(url, title, summary, content, *, active='', filename=None, image=None,
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10101a">{metadata(url, title, summary, image, kind)}{robots}
 <link rel="icon" href="/assets/tgw-mark.webp" type="image/webp">{legacy_style}
-<link rel="stylesheet" href="/marketplace.css"><script src="/marketplace.js" defer></script><script src="/ecosystem.js" type="module"></script>
+<link rel="stylesheet" href="/storefront.css"><script src="/storefront.js" defer></script><script src="/catalogue-live.js" type="module"></script>
 </head><body class="market">{header(active)}{content}{footer(url == '/') }</body></html>
 ''', encoding='utf-8', newline='\n')
     if index:
