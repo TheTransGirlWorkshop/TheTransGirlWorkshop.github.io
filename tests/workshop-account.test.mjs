@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {account,verifyWorkshopOwner,ORIGIN,SERVICE} from '../functions/_shared/workshop-account.mjs';
+const token='tgw_'+'x'.repeat(43), device='d'.repeat(43), code='ABCDEF1234';
+const user={id:'123',name:'Owner',email:'admin@thetransgirlworkshop.com',emailVerified:true,banned:false};
+const res=(v,status=200)=>Response.json(v,{status});
+const request=(action,cookie='',origin=ORIGIN)=>new Request(ORIGIN+'/api/workshop-account',{method:action?'POST':'GET',headers:{Origin:origin,Cookie:cookie,'Content-Type':'application/json'},body:action?JSON.stringify({action}):undefined});
+test('device flow uses same service and HttpOnly cookie, no credential in response',async()=>{
+ let challenge;
+ const start=await account(request('start'),async(url,opts)=>{assert.equal(url,SERVICE+'/device/start');challenge=JSON.parse(opts.body).challenge;assert.match(challenge,/^[A-Za-z0-9_-]{43}$/);return res({device,userCode:code,verificationUrl:SERVICE+'/#device='+code,expiresIn:300})});
+ assert.equal(start.status,200);assert.equal((await start.json()).device,undefined);
+ const sc=start.headers.get('Set-Cookie');assert.match(sc,/Secure; HttpOnly; SameSite=Strict/);
+ const c=sc.split(';')[0];const poll=await account(request('poll',c),async(url,opts)=>{
+ if(url.endsWith('/device/poll')){const x=JSON.parse(opts.body);assert.equal(x.device,device);assert.match(x.verifier,/^[A-Za-z0-9_-]{43}$/);return res({token})}
+ assert.equal(url,SERVICE+'/me');assert.equal(opts.headers.Authorization,'Bearer '+token);return res({user,admin:true,games:[],access:[]});
+ });assert.equal(poll.status,200);assert.deepEqual(await poll.json(),{signedIn:true,admin:true});assert.match(poll.headers.get('Set-Cookie'),/__Host-tgw-workshop=tgw_/);
+});
+test('admin requires original backend verified identity and role',async()=>{
+ const r=request(null,'__Host-tgw-workshop='+token);
+ const f=(u,admin)=>async()=>res({user:u,admin,games:[]});
+ assert.equal((await verifyWorkshopOwner(r,f(user,true))).role,'owner');
+ await assert.rejects(verifyWorkshopOwner(r,f(user,false)));
+ await assert.rejects(verifyWorkshopOwner(r,f({...user,email:'other@example.com'},true)));
+ await assert.rejects(verifyWorkshopOwner(r,f({...user,emailVerified:false},true)));
+});
+test('cross-origin blocked; no upstream call for anonymous request',async()=>{
+ const fail=()=>{throw Error('unexpected upstream')};
+ assert.equal((await account(request('start','','https://evil.example'),fail)).status,403);
+ assert.deepEqual(await (await account(request(null),fail)).json(),{signedIn:false});
+});

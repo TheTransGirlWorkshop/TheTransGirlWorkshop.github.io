@@ -1,0 +1,76 @@
+export const ORIGIN='https://thetransgirlworkshop.com';
+export const SERVICE='https://br-rapid-dawn-b9gv4cpu-workshopapi.compute.c-7.eu-central-1.aws.neon.tech';
+export const OWNER='admin@thetransgirlworkshop.com';
+const SESSION='__Host-tgw-workshop', DEVICE='__Host-tgw-device';
+const randomPattern=/^[A-Za-z0-9_-]{43}$/, tokenPattern=/^tgw_[A-Za-z0-9_-]{43}$/;
+const b64=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const cookie=(name,value,age)=>`${name}=${value}; Path=/; Max-Age=${age}; Secure; HttpOnly; SameSite=Strict`;
+function getCookie(req,name){return (req.headers.get('Cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(name+'='))?.slice(name.length+1)||''}
+export function sessionToken(req){const t=getCookie(req,SESSION);return tokenPattern.test(t)?t:null}
+export const eligible=p=>p?.admin===true&&p?.user?.email?.toLowerCase()===OWNER;
+const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
+function json(data,status=200,cookies=[]){const h=new Headers(headers);for(const c of cookies)h.append('Set-Cookie',c);return new Response(JSON.stringify(data),{status,headers:h})}
+async function api(fetcher,path,token,body,method='GET'){
+ const h={Accept:'application/json'};if(token)h.Authorization='Bearer '+token;if(body!==undefined)h['Content-Type']='application/json';
+ return fetcher(SERVICE+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(12000)});
+}
+async function profile(fetcher,token){
+ const r=await api(fetcher,'/me',token);
+ if(r.status===401||r.status===403)return null;
+ if(!r.ok)throw Error('Account service unavailable.');
+ const p=await r.json(), u=p.user;
+ if(!u||u.emailVerified!==true||u.banned||typeof u.id!=='string'||typeof u.email!=='string')return null;
+ return {user:{id:u.id,name:typeof u.name==='string'?u.name:'',email:u.email},admin:p.admin===true,games:Array.isArray(p.games)?p.games.filter(x=>typeof x==='string'):[],access:Array.isArray(p.access)?p.access.map(x=>({gameId:x.gameId,canDownload:x.canDownload===true,availableAt:x.availableAt??null})):[]};
+}
+export async function verifyWorkshopOwner(req,fetcher=fetch){
+ const t=sessionToken(req);if(!t)throw Error('Not authorised');
+ const p=await profile(fetcher,t);if(!eligible(p))throw Error('Not authorised');
+ return {id:p.user.id,email:p.user.email.toLowerCase(),role:'owner'};
+}
+export async function account(req,fetcher=fetch){
+ if(new URL(req.url).origin!==ORIGIN)return json({error:'Unavailable on this host.'},403);
+ if(req.method==='POST'&&(req.headers.get('Origin')!==ORIGIN||req.headers.get('Sec-Fetch-Site')==='cross-site'))return json({error:'Invalid origin.'},403);
+ try{
+  const t=sessionToken(req);
+  if(req.method==='GET'){
+   if(!t)return json({signedIn:false});
+   const p=await profile(fetcher,t);if(!p)return json({signedIn:false},200,[cookie(SESSION,'',0)]);
+   if(new URL(req.url).searchParams.get('view')==='library'){
+    const r=await api(fetcher,'/library/catalogue',t);if(!r.ok)return json({error:'Library temporarily unavailable.'},503);
+    const list=await r.json();if(!Array.isArray(list))throw Error('Invalid library');
+    return json({games:list.filter(g=>p.games.includes(g.id)).map(g=>({id:g.id,title:g.title,canDownload:g.canDownload===true,availableAt:g.availableAt??null}))});
+   }
+   return json({signedIn:true,user:p.user,admin:eligible(p),games:p.games,access:p.access});
+  }
+  if(req.method!=='POST')return json({error:'Method not allowed.'},405);
+  if(!req.headers.get('Content-Type')?.startsWith('application/json'))return json({error:'JSON required.'},415);
+  const {action}=await req.json();
+  if(action==='start'){
+   if(t&&await profile(fetcher,t))return json({error:'Already signed in.'},409);
+   const verifier=b64(crypto.getRandomValues(new Uint8Array(32))), challenge=b64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+   const r=await api(fetcher,'/device/start',null,{challenge},'POST');
+   if(!r.ok)return json({error:r.status===429?'Sign-in is busy. Try again later.':'Unable to start sign-in.'},r.status===429?429:503);
+   const d=await r.json();
+   if(!randomPattern.test(d.device)||! /^[A-Z0-9_-]{10}$/.test(d.userCode)||d.verificationUrl!==SERVICE+'/#device='+d.userCode||d.expiresIn!==300)throw Error('Invalid response');
+   return json({verificationUrl:d.verificationUrl,userCode:d.userCode,expiresIn:300},200,[cookie(DEVICE,d.device+'.'+verifier,300)]);
+  }
+  if(action==='poll'){
+   if(t){const p=await profile(fetcher,t);if(p)return json({signedIn:true,admin:eligible(p)});}
+   const [device,verifier,...rest]=getCookie(req,DEVICE).split('.');
+   if(rest.length||!randomPattern.test(device)||!randomPattern.test(verifier||''))return json({error:'Sign-in expired. Start again.'},410);
+   const r=await api(fetcher,'/device/poll',null,{device,verifier},'POST');
+   if(r.status===202)return json({pending:true},202);
+   if(r.status===410||r.status===403)return json({error:'Sign-in expired. Start again.'},410,[cookie(DEVICE,'',0)]);
+   if(!r.ok)return json({error:'Sign-in temporarily unavailable.'},503);
+   const d=await r.json();if(!tokenPattern.test(d.token))throw Error('Invalid session');
+   const p=await profile(fetcher,d.token);if(!p)return json({error:'Account is unavailable or unverified.'},403,[cookie(DEVICE,'',0)]);
+   return json({signedIn:true,admin:eligible(p)},200,[cookie(SESSION,d.token,604800),cookie(DEVICE,'',0)]);
+  }
+  if(action==='cancel')return json({ok:true},200,[cookie(DEVICE,'',0)]);
+  if(action==='logout'){
+   if(t){const r=await api(fetcher,'/logout',t,undefined,'POST');if(!r.ok&&r.status!==401&&r.status!==403)return json({error:'Unable to sign out. Try again.'},503)}
+   return json({ok:true},200,[cookie(SESSION,'',0),cookie(DEVICE,'',0)]);
+  }
+  return json({error:'Unknown action.'},400);
+ }catch{return json({error:'Account service unavailable. Try again shortly.'},503);}
+}
