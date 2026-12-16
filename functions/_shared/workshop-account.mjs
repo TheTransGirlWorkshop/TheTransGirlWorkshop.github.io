@@ -38,13 +38,33 @@ export async function account(req,fetcher=fetch){
    if(new URL(req.url).searchParams.get('view')==='library'){
     const r=await api(fetcher,'/library/catalogue',t);if(!r.ok)return json({error:'Library temporarily unavailable.'},503);
     const list=await r.json();if(!Array.isArray(list))throw Error('Invalid library');
-    return json({games:list.filter(g=>p.games.includes(g.id)).map(g=>({id:g.id,title:g.title,canDownload:g.canDownload===true,availableAt:g.availableAt??null}))});
+    return json({games:list.filter(g=>p.games.includes(g.key??g.id)).map(g=>({id:g.key??g.id,title:g.title,canDownload:g.canDownload===true,availableAt:g.availableAt??null}))});
    }
    return json({signedIn:true,user:p.user,admin:eligible(p),games:p.games,access:p.access});
   }
   if(req.method!=='POST')return json({error:'Method not allowed.'},405);
   if(!req.headers.get('Content-Type')?.startsWith('application/json'))return json({error:'JSON required.'},415);
-  const {action}=await req.json();
+  const {action,identityToken}=await req.json();
+  if(action==='connect'){
+   // A verified Neon identity is exchanged through the existing native-session service.
+   if(t&&await profile(fetcher,t))return json({error:'Already signed in.'},409);
+   if(typeof identityToken!=='string'||identityToken.length>4096||! /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(identityToken))return json({error:'Sign in again.'},401);
+   const original=await profile(fetcher,identityToken);
+   if(!original)return json({error:'Verify your email and sign in again.'},403);
+   const verifier=b64(crypto.getRandomValues(new Uint8Array(32))), challenge=b64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+   const started=await api(fetcher,'/device/start',null,{challenge},'POST');
+   if(!started.ok)return json({error:'Account service is busy. Try again shortly.'},503);
+   const d=await started.json();
+   if(!randomPattern.test(d.device)||! /^[A-Z0-9_-]{10}$/.test(d.userCode)||d.verificationUrl!==SERVICE+'/#device='+d.userCode)throw Error('Invalid device');
+   const approval=await api(fetcher,'/device/approve',identityToken,{userCode:d.userCode},'POST');
+   if(!approval.ok)return json({error:'Unable to connect your account.'},403);
+   const polled=await api(fetcher,'/device/poll',null,{device:d.device,verifier},'POST');
+   if(!polled.ok)throw Error('Session exchange failed');
+   const result=await polled.json();if(!tokenPattern.test(result.token))throw Error('Invalid session');
+   const p=await profile(fetcher,result.token);
+   if(!p||p.user.id!==original.user.id){await api(fetcher,'/logout',result.token,undefined,'POST');return json({error:'Unable to connect your account.'},403)}
+   return json({signedIn:true,admin:eligible(p)},200,[cookie(SESSION,result.token,604800),cookie(DEVICE,'',0)]);
+  }
   if(action==='start'){
    if(t&&await profile(fetcher,t))return json({error:'Already signed in.'},409);
    const verifier=b64(crypto.getRandomValues(new Uint8Array(32))), challenge=b64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));

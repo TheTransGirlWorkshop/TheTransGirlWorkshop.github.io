@@ -28,3 +28,19 @@ test('cross-origin blocked; no upstream call for anonymous request',async()=>{
  assert.equal((await account(request('start','','https://evil.example'),fail)).status,403);
  assert.deepEqual(await (await account(request(null),fail)).json(),{signedIn:false});
 });
+test('verified Neon identity exchanges for existing opaque session; library uses backend key',async()=>{
+ const jwt='abc.def.ghi';
+ const req=new Request(ORIGIN+'/api/workshop-account',{method:'POST',headers:{Origin:ORIGIN,'Content-Type':'application/json'},body:JSON.stringify({action:'connect',identityToken:jwt})});
+ const visits=[];
+ const f=async(url,opts)=>{
+  visits.push(url.slice(SERVICE.length));
+  if(url.endsWith('/me'))return res({user,admin:true,games:['game1'],access:[]});
+  if(url.endsWith('/device/start'))return res({device,userCode:code,verificationUrl:SERVICE+'/#device='+code,expiresIn:300});
+  if(url.endsWith('/device/approve')){assert.equal(opts.headers.Authorization,'Bearer '+jwt);return res({ok:true})}
+  if(url.endsWith('/device/poll'))return res({token});
+  throw Error('Unexpected request');
+ };
+ const r=await account(req,f);assert.equal(r.status,200);assert.match(r.headers.get('Set-Cookie'),/__Host-tgw-workshop=tgw_/);assert.deepEqual(await r.json(),{signedIn:true,admin:true});assert.deepEqual(visits,['/me','/device/start','/device/approve','/device/poll','/me']);
+ const lib=await account(new Request(ORIGIN+'/api/workshop-account?view=library',{headers:{Cookie:'__Host-tgw-workshop='+token}}),async(url)=>url.endsWith('/me')?res({user,admin:true,games:['game1'],access:[]}):res([{key:'game1',title:'Owned',canDownload:true},{key:'other',title:'Other'}]));
+ assert.deepEqual((await lib.json()).games.map(g=>g.id),['game1']);
+});
