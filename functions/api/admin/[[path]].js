@@ -1,0 +1,49 @@
+import {verifyAccess,sameOrigin,response} from '../../_shared/auth.mjs';
+import {validateCatalogue} from '../../_shared/policy.mjs';
+export async function onRequest({request,env,params}){
+ let actor;
+ try{actor=await verifyAccess(request,env)}catch{return response({error:'Administrator authentication required'},403)}
+ const db=env.TGW_CATALOGUE_DB;
+ const action=(params.path||[]).join('/');
+ if(action==='session'&&request.method==='GET')return response({actor});
+ if(!db)return response({error:'Staging catalogue database is not configured'},503);
+ try{
+  if(request.method==='GET'&&action==='catalogue'){
+   const row=await db.prepare('SELECT draft,published,revision,published_revision FROM catalogue WHERE id=1').first();
+   return row?response({...row,draft:JSON.parse(row.draft),published:JSON.parse(row.published)}):response({error:'Catalogue not seeded'},503)
+  }
+  if(request.method==='GET'&&action==='audit'){
+   const rows=await db.prepare('SELECT revision,actor,action,reason,changed_at FROM catalogue_audit ORDER BY revision DESC LIMIT 100').all();
+   return response({events:rows.results});
+  }
+  if(request.method==='GET'&&action==='sales'){
+   return response({available:false,reason:'Existing payment service and ledger must be audited and connected before verified revenue reporting. No synthetic data.'});
+  }
+  if(request.method!=='POST'||!['save','publish','revert'].includes(action))return response({error:'Unknown operation'},404);
+  if(!sameOrigin(request)||!request.headers.get('Content-Type')?.startsWith('application/json'))return response({error:'Same-origin JSON required'},403);
+  const body=await request.text();
+  if(body.length>1000000)return response({error:'Request too large'},413);
+  let input;
+  try{input=JSON.parse(body)}catch{return response({error:'Invalid JSON'},400)}
+  if(!Number.isInteger(input.revision)||typeof input.reason!=='string'||!input.reason.trim()||input.reason.length>300)return response({error:'Revision and reason required'},400);
+  const row=await db.prepare('SELECT draft,published,revision,published_revision FROM catalogue WHERE id=1').first();
+  if(!row)return response({error:'Catalogue not seeded'},503);
+  if(row.revision!==input.revision)return response({error:'Revision changed; reload before saving'},409);
+  let draft=row.draft, pub=row.published, pubRev=row.published_revision;
+  if(action==='save'){
+   try{const checked=validateCatalogue(input.value); for(const old of JSON.parse(row.published).products){if(!checked.products.some(p=>p.slug===old.slug))throw Error('Published product identifiers cannot be removed; archive using visibility');} draft=JSON.stringify(checked)}catch(e){return response({error:e.message},400)}
+  } else if(action==='publish'){
+   if(input.confirm!==true)return response({error:'Publication confirmation required'},400);
+   try{pub=JSON.stringify(validateCatalogue(JSON.parse(draft)))}catch(e){return response({error:e.message},400)}
+   pubRev=row.revision+1;
+  } else {
+   if(input.confirm!==true||!Number.isInteger(input.targetRevision))return response({error:'Revert confirmation and revision required'},400);
+   const rev=await db.prepare('SELECT after_published FROM catalogue_audit WHERE revision=? AND action IN (\'publish\',\'revert\')').bind(input.targetRevision).first();
+   if(!rev)return response({error:'Published revision not found'},404);
+   try{draft=pub=JSON.stringify(validateCatalogue(JSON.parse(rev.after_published)))}catch(e){return response({error:e.message},400)}
+   pubRev=row.revision+1;
+  }
+  const result=await db.prepare('UPDATE catalogue SET draft=?,published=?,revision=revision+1,published_revision=?,actor=?,action=?,reason=?,changed_at=CURRENT_TIMESTAMP WHERE id=1 AND revision=?').bind(draft,pub,pubRev,actor.id,action,input.reason,input.revision).run();
+  return result.meta.changes===1?response({revision:row.revision+1,published_revision:pubRev}):response({error:'Revision conflict'},409)
+ }catch(e){console.error('Admin operation failed',action);return response({error:'Operation unavailable'},503)}
+}

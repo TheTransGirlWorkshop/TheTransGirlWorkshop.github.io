@@ -1,0 +1,12 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>TGW Administration</title><link rel="stylesheet" href="/admin/admin.css"><script type="module" src="/admin/admin.mjs"></script></head><body>
+<header><a href="/"><img src="/assets/tgw-mark.webp" alt="" width="44" height="44"><strong>THE TRANS GIRL WORKSHOP</strong></a><span id="identity">Verifying owner session…</span></header>
+<div class="layout"><aside><h1>Administration</h1><nav aria-label="Administration"><button data-tab="products" aria-current="page">Catalogue</button><button data-tab="cms">Website CMS</button><button data-tab="sales">Sales &amp; finance</button><button data-tab="audit">Activity log</button></nav><div class="aside-note">TGW Nexus<br>Play. Create. Publish.</div></aside><main>
+<div class="heading"><div><h2 id="page-title">Catalogue</h2><p id="revision">Connecting to catalogue…</p></div><a href="/" target="_blank" rel="noopener">View storefront ↗</a></div>
+<p id="status" role="status">Loading secure configuration…</p>
+<div id="workspace" hidden>
+<section id="products"><div class="split"><div class="panel"><div class="panel-head"><h3>Products</h3><button id="new">+ New</button></div><div id="product-list"></div></div><div class="panel"><h3 id="editor-title">Product details</h3><form id="product-form"><div class="fields" id="fields"></div><button type="submit">Apply to working draft</button></form></div></div></section>
+<section id="cms" hidden><div class="panel"><h3>Website content</h3><form id="cms-form"><div class="fields" id="cms-fields"></div><button type="submit">Apply to working draft</button></form></div></section>
+<section id="sales" hidden><div class="panel"><h3>Verified financial reporting</h3><p id="finance-note">Loading…</p><p>Sales, refunds, taxes, seller payouts and commission will be connected to the existing verified payment ledger. No figures are estimated or displayed before reconciliation.</p></div></section>
+<section id="audit" hidden><div class="panel"><h3>Revision history</h3><div id="events"></div></div></section>
+<div class="publish"><label for="reason">Change reason</label><input id="reason" maxlength="300" placeholder="Describe the changes"><button id="save">Save draft</button><button id="publish" class="primary">Publish saved draft</button><button id="reload">Reload</button></div>
+</div></main></div></body></html>
