@@ -8,8 +8,8 @@ async function request(action,view=''){
 function message(s){status.textContent=s}
 async function refresh(){
  const p=await request();
- signed.hidden=!p.signedIn; signIn.hidden=p.signedIn; pending.hidden=true;
- if(!p.signedIn){message('Sign in using your existing Workshop account.');return}
+ signed.hidden=!p.signedIn; $('account-actions').hidden=p.signedIn; signIn.hidden=p.signedIn; pending.hidden=true;
+ if(!p.signedIn){message('Sign in or create a Workshop account.');return}
  $('account-name').textContent=p.user.name||p.user.email;
  $('account-email').textContent=p.user.email;
  $('admin-link').hidden=!p.admin;

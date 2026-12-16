@@ -275,12 +275,12 @@ write('/account/', 'Account & Library', 'Sign in with your Workshop account and 
       f'''<main id="main" class="market-wrap">{crumbs('Account')}{intro('','Account & Library','One Workshop account across the website and TGW Nexus.')}
 <div class="market-account market-section"><section class="market-panel prose"><h2>Your Workshop account</h2>
 <p id="account-status" role="status" aria-live="polite">Checking your account…</p>
-<button id="sign-in" type="button" class="button primary">Sign in with Workshop</button>
+<div id="account-actions"><button id="sign-in" type="button" class="button primary">Sign in with Workshop</button> <a class="button outline" href="https://br-rapid-dawn-b9gv4cpu-workshopapi.compute.c-7.eu-central-1.aws.neon.tech/#signup" target="_blank" rel="noopener noreferrer">Create an account</a><p>New to TGW? Create your account and verify your email, then return here to sign in. <a href="https://br-rapid-dawn-b9gv4cpu-workshopapi.compute.c-7.eu-central-1.aws.neon.tech/#reset" target="_blank" rel="noopener noreferrer">Forgot your password?</a></p></div>
 <div id="account-pending" hidden><p>Approve only your own request. Your code is <strong id="approval-code"></strong>.</p><a id="approval-link" class="button primary" target="_blank" rel="noopener noreferrer">Open secure sign-in</a> <button class="button outline" id="cancel-sign-in" type="button">Cancel</button></div>
 <div id="signed-in" hidden><h3 id="account-name"></h3><p id="account-email"></p><h3>Your library</h3><ul id="owned-games"></ul><p>{link('Get TGW Nexus', '/launcher/', 'button primary')} <a id="admin-link" class="button outline" href="/admin/" hidden>Administration</a></p><p><button id="sign-out" type="button" class="button outline">Sign out</button></p></div>
 <p>Use the same sign-in and registration as the Workshop Launcher. {link('Account support', '/support')}.</p></section>
 <section class="market-panel prose"><h2>The Ninth Life</h2><p>Sign in with Discord on the venue website for its separate member account and entitlements.</p>{link('Sign in to The Ninth Life', NINTH + '/login', 'button outline')}</section></div>
-<script src="/account/account-ui.js?v=1" defer></script></main>''')
+<script src="/account/account-ui.js?v=2" defer></script></main>''')
 write('/news/', 'Workshop News', 'Find Workshop Launcher release notes, studio updates and project news from The Trans Girl Workshop.',
       f'''<main id="main" class="market-wrap">{crumbs('News')}{intro('Studio updates', 'Workshop news', escape(CONFIG['news_intro']))}
 <div class="market-account market-section"><article class="market-panel prose"><h2>Workshop Launcher 0.4.5</h2><p>Read the release notes for the current Windows installer or browse previous versions.</p>{link('Read release notes', RELEASES + '/tag/launcher-v0.4.5', 'button primary')}</article>
