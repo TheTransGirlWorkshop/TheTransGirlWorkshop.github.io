@@ -64,7 +64,7 @@ if (catalogue) {
   const group = catalogue.querySelector('[data-filter-group]');
   const sort = catalogue.querySelector('[data-sort]');
   const cardGrid = catalogue.querySelector('[data-cards]');
-  const cards = [...cardGrid.children];
+  const cards = () => [...cardGrid.querySelectorAll("[data-entry]")];
   const status = catalogue.querySelector('[data-results]');
   const empty = catalogue.querySelector('[data-empty]');
   const sorters = {
@@ -81,7 +81,7 @@ if (catalogue) {
   }
   function filter() {
     let count = 0;
-    for (const card of cards) {
+    for (const card of cards()) {
       const correctGroup = !group.value || card.dataset.groups.split(' ').includes(group.value);
       card.hidden = !correctGroup || !matchesQuery(card.dataset.search, search.value);
       if (!card.hidden) count++;
@@ -90,7 +90,7 @@ if (catalogue) {
     empty.hidden = count > 0;
   }
   function reorder() {
-    const order = [...cards];
+    const order = cards();
     if (sorters[sort.value]) order.sort(sorters[sort.value]);
     cardGrid.append(...order);
   }
@@ -110,6 +110,7 @@ if (catalogue) {
     reorder();
     search.focus();
   });
+  document.addEventListener('tgw-catalogue-updated', () => { reorder(); filter(); });
   filter();
 }
 
@@ -138,7 +139,8 @@ if (dialog && dialog.showModal) {
     event.preventDefault();
     dialog.showModal();
     query.focus();
-    request ||= fetch('/marketplace-index.json')
+    request ||= fetch('/api/catalogue', {cache:'no-store'})
+      .then(async response => { if (response.ok) { const catalogue = await response.json(); return {ok:true,json:async()=>catalogue.products.map(p=>({name:p.name,url:'/product/?id='+encodeURIComponent(p.slug),keywords:[p.summary,p.kind,...p.groups].join(' ')}))}; } if(response.status===503) throw Error('Catalogue unavailable'); return fetch('/marketplace-index.json'); })
       .then(response => {
         if (!response.ok) throw new Error('Search index unavailable');
         return response.json();
@@ -163,3 +165,4 @@ if ('IntersectionObserver' in window && !reduceMotion.matches) {
   }, { threshold: 0.12 });
   document.querySelectorAll('.market-section, .launcher-spotlight').forEach(section => observer.observe(section));
 }
+

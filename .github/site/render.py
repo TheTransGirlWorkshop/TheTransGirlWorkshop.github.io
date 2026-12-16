@@ -17,12 +17,12 @@ NINTH = 'https://the-ninth-life-three.vercel.app'
 DISCORD = 'https://discord.gg/jWqy4XeeCW'
 LABEL = 'The Trans Girl Workshop'
 CATEGORIES = {
-    'games': ('Games', 'Independent games made by the Workshop. Find requirements, screenshots and where to play.'),
+    'games': ('TGW Games', 'Discover independent games. Find requirements, screenshots and where to play.'),
     'tools': ('Tools', 'Utilities for game communities, Discord servers and players.'),
     'software': ('Software', 'Desktop software and utilities from the Workshop.'),
     'servers': ('Servers', 'Explore the multiplayer communities we’re building and find their official channels.'),
-    'assets': ('Assets', 'Themes and digital resources published by the Workshop.'),
-    'launcher': ('Launcher', 'Install Workshop Launcher for Windows to access your Workshop games and updates.'),
+    'assets': ('TGW Assets', 'Affordable development assets and digital resources.'),
+    'launcher': ('TGW Nexus', 'The planned evolution of Workshop Launcher. Download the currently available Windows launcher.'),
     'vrc-worlds': ('VRC Worlds', 'Social spaces made for VRChat. Explore the venues and find their official community links.'),
 }
 PRODUCTS = CONFIG['products']
@@ -60,7 +60,7 @@ def header(active):
       {link('Support', '/support', 'utility market-support')}
     </nav>
   </div>
-  <nav class="market-wrap market-nav" aria-label="Product categories">{nav}</nav>
+  <nav class="market-wrap market-nav" aria-label="Product categories">{nav}<a href="/engine/">Engine</a><a href="/developer/">Developer</a></nav>
 </header>'''
 
 
@@ -68,7 +68,7 @@ def footer(home=False):
     facebook = link('Facebook', 'https://www.facebook.com/TheTransGirlWorkshop/') if home else ''
     return f'''<footer class="market-footer"><div class="market-wrap market-footer-grid">
 <div><a class="market-brand" href="/"><img src="/assets/tgw-mark.webp" width="42" height="42" alt=""><span>The Trans Girl <strong>Workshop</strong></span></a><p>Independent games, software and online communities.</p></div>
-<div><h2>Workshop</h2>{link('Store', '/store/')}{link('Launcher', '/launcher/')}{link('Account and library', '/account/')}{link('News', '/news/')}</div>
+<div><h2>Workshop</h2>{link('Store', '/store/')}{link('TGW Nexus', '/launcher/')}{link('TGW Engine', '/engine/')}{link('Developer', '/developer/')}{link('Account and library', '/account/')}{link('News', '/news/')}</div>
 <div><h2>Community</h2>{link('Discord', DISCORD)}{link('YouTube', 'https://www.youtube.com/@TheTransGirlWorkshop')}{link('GitHub', GITHUB)}{link('itch.io', 'https://the-trans-girl-workshop.itch.io/')}{link('Game Jolt', 'https://gamejolt.com/@TheTransGirlWorkshop')}{facebook}</div>
 <div><h2>Help and legal</h2>{link('Customer support', '/support')}{link('Contact the Workshop', 'mailto:contact@thetransgirlworkshop.com')}{link('TrapDoor privacy', '/legal/trapdoor/privacy.html')}{link('TrapDoor terms', '/legal/trapdoor/terms.html')}</div>
 </div><div class="market-wrap market-copyright">© 2026 {LABEL}</div></footer>
@@ -112,7 +112,7 @@ def write(url, title, summary, content, *, active='', filename=None, image=None,
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10101a">{metadata(url, title, summary, image, kind)}{robots}
 <link rel="icon" href="/assets/tgw-mark.webp" type="image/webp">{legacy_style}
-<link rel="stylesheet" href="/marketplace.css"><script src="/marketplace.js" defer></script>
+<link rel="stylesheet" href="/marketplace.css"><script src="/marketplace.js" defer></script><script src="/ecosystem.js" type="module"></script>
 </head><body class="market">{header(active)}{content}{footer(url == '/') }</body></html>
 ''', encoding='utf-8', newline='\n')
     if index:
@@ -170,20 +170,20 @@ slide_buttons = ''.join(f'''<button type="button" class="feature-choice" data-sl
                         for i, product in enumerate(hero_items))
 home = f'''<main id="main" class="market-wrap">
 <div class="discover-title brand-feature">
-<div class="brand-feature-copy"><h1>{escape(HOME['heading'])}</h1>{link('Browse the catalogue', '/store/', 'text-link')}</div>
+<div class="brand-feature-copy"><h1 data-tgw-cms="heading">{escape(HOME['heading'])}</h1><p data-tgw-cms="tagline">Independent by design.</p>{link('Browse the catalogue', '/store/', 'text-link')}</div>
 <picture class="brand-feature-art"><source media="(max-width: 670px)" srcset="/assets/tgw-banner-720.webp"><img src="/assets/tgw-banner.webp" width="1440" height="480" alt="" decoding="async"></picture>
 </div>
-<section class="feature" aria-label="Featured Workshop projects" data-carousel><div class="feature-stage" aria-live="off">{slides}</div>
+<section class="feature" aria-label="Featured Workshop projects" data-carousel data-legacy-catalogue><div class="feature-stage" aria-live="off">{slides}</div>
 <div class="feature-rail" hidden><div class="feature-choices">{slide_buttons}</div><div class="feature-controls"><button type="button" data-prev aria-label="Previous feature">←</button><button type="button" data-play aria-label="Pause rotation">Ⅱ</button><button type="button" data-next aria-label="Next feature">→</button></div></div>
 </section>
 <section class="market-section" id="projects"><div class="section-heading"><h2>Browse by category</h2></div><div class="category-shortcuts">
 {''.join(link(title, f'/{slug}/') for slug, (title, _) in CATEGORIES.items())}</div></section>
-{section('Featured from the Workshop', HOME['featured'], '/store/')}
-<section class="launcher-spotlight"><div><p class="market-kicker">Free for Windows · Version 0.4.5</p><h2>Your Workshop library, in one place</h2><p>Sign in to buy and install available Workshop games, redeem access codes and receive updates.</p>{link('Explore Workshop Launcher', '/launcher/', 'button primary')}</div>
+<p data-tgw-cms="announcement" hidden></p><p data-tgw-cms="maintenance" hidden></p><section class="market-section"><div class="section-heading"><h2>Featured from the Workshop</h2>{link('Browse catalogue','/store/','text-link')}</div><div class="market-grid" data-tgw-grid="featured">{''.join(card(P[key]) for key in HOME['featured'])}</div></section>
+<section class="launcher-spotlight"><div><p class="market-kicker">Free for Windows · Version 0.4.5</p><h2>TGW Nexus — your library, in one place</h2><p>Sign in to buy and install available Workshop games, redeem access codes and receive updates.</p>{link('Explore TGW Nexus', '/launcher/', 'button primary')}</div>
 <img src="/assets/workshop-launcher-preview.webp" width="1080" height="720" alt="Workshop Launcher home screen" loading="lazy" decoding="async"></section>
-{section('Released games and software', HOME['releases'], '/games/', 'Browse games')}
-{section('In development', HOME['upcoming'], '/servers/', 'Explore servers')}
-{section('VRChat showcase', HOME['worlds'], '/vrc-worlds/', 'Explore VRC Worlds')}
+<div data-legacy-catalogue>{section('Released games and software', HOME['releases'], '/games/', 'Browse games')}</div>
+<div data-legacy-catalogue>{section('In development', HOME['upcoming'], '/servers/', 'Explore servers')}</div>
+<div data-legacy-catalogue>{section('VRChat showcase', HOME['worlds'], '/vrc-worlds/', 'Explore VRC Worlds')}</div>
 <section class="market-section update-strip"><div><h2>Workshop news</h2><p>Release notes for Workshop Launcher and development updates from the studio community.</p></div>{link('Read studio updates', '/news/', 'button outline')}</section>
 </main>'''
 write('/', 'Independent Games, Software & Digital Store', 'Explore independent games, tools, software, FiveM servers and VRChat worlds from The Trans Girl Workshop.', home, kind='WebSite')
@@ -196,7 +196,7 @@ store = f'''<main id="main" class="market-wrap">
 <div class="catalogue-controls" hidden><label id="search">Search products<input name="q" type="search" autocomplete="off" placeholder="Search by title or keyword" data-filter-search></label>
 <label>Category<select data-filter-group><option value="">All categories</option>{filters}</select></label>
 <label>Sort by<select data-sort><option value="featured">Featured</option><option value="name-asc">Name A–Z</option><option value="name-desc">Name Z–A</option><option value="price-asc">Price low to high</option><option value="price-desc">Price high to low</option></select></label></div>
-<p class="catalogue-status" data-results role="status"></p><div class="market-grid" data-cards>{''.join(card(item) for item in PRODUCTS)}</div>
+<p class="catalogue-status" data-results role="status"></p><div class="market-grid" data-cards data-tgw-grid="all">{''.join(card(item) for item in PRODUCTS)}</div>
 <div class="market-panel" data-empty hidden><h2>No matching products</h2><p>Try a shorter search or choose another category.</p><button type="button" class="button outline" data-reset>Clear filters</button></div>
 </section></main>'''
 write('/store/', 'Store', 'Search the Workshop catalogue for independent games, Windows software, Discord tools, community servers and VRChat worlds.', store, kind='CollectionPage')
@@ -207,11 +207,11 @@ for slug, (title, description) in CATEGORIES.items():
         continue
     items = [item for item in PRODUCTS if slug in item['groups']]
     featured = items[0] if items else None
-    category_hero = f'<div class="category-hero">{intro("Workshop catalogue", title, description)}<div class="category-art">{media(featured, priority=True) if featured else ""}</div></div>'
+    category_hero = f'<div class="category-hero">{intro("Workshop catalogue", title, description)}<div class="category-art" data-legacy-catalogue>{media(featured, priority=True) if featured else ""}</div></div>'
     heading = 'Published assets' if slug == 'assets' else f'Explore {title}'
     content = f'''<main id="main" class="market-wrap">{crumbs(title)}{category_hero}
 <section class="market-section"><div class="section-heading"><h2>{heading}</h2>{link("Full catalogue", "/store/", "text-link")}</div>
-<div class="market-grid">{"".join(card(item, cover=slug == "games") for item in items)}</div></section></main>'''
+<div class="market-grid" data-tgw-grid="{slug}">{"".join(card(item, cover=slug == "games") for item in items)}</div></section></main>'''
     image = f'/assets/{featured["art"]}.webp' if featured and featured['art'] else None
     write(f'/{slug}/', title, description, content, active=slug, image=image, kind='CollectionPage')
 
@@ -274,12 +274,19 @@ preserve_article('support.html', '/support', 'Customer Support',
 write('/account/', 'Account & Library', 'Open the appropriate Workshop or Ninth Life account and get help with downloads, purchases and password recovery.',
       f'''<main id="main" class="market-wrap">{crumbs('Account')}{intro('Customer access', 'Account & Library', 'Choose where you signed up or made your purchase.')}
 <div class="market-account market-section"><section class="market-panel prose"><h2>Workshop games</h2><p>Open Workshop Launcher and sign in to access your Workshop account, redeem an invitation or install a game from Library.</p>
-{link('Get Workshop Launcher', '/launcher/', 'button primary')}<p>For a copy of purchase details or access help, {link('contact customer support', '/support')}.</p></section>
+{link('Get Workshop Launcher (current version)', '/launcher/', 'button primary')}<p>For a copy of purchase details or access help, {link('contact customer support', '/support')}.</p></section>
 <section class="market-panel prose"><h2>The Ninth Life</h2><p>Sign in with Discord on the venue website for its member account and entitlements.</p>{link('Sign in to The Ninth Life', NINTH + '/login', 'button outline')}</section></div></main>''')
 write('/news/', 'Workshop News', 'Find Workshop Launcher release notes, studio updates and project news from The Trans Girl Workshop.',
       f'''<main id="main" class="market-wrap">{crumbs('News')}{intro('Studio updates', 'Workshop news', escape(CONFIG['news_intro']))}
 <div class="market-account market-section"><article class="market-panel prose"><h2>Workshop Launcher 0.4.5</h2><p>Read the release notes for the current Windows installer or browse previous versions.</p>{link('Read release notes', RELEASES + '/tag/launcher-v0.4.5', 'button primary')}</article>
-<article class="market-panel prose"><h2>Development and community updates</h2><p>Find project announcements in the Workshop Discord and venue events on The Ninth Life website.</p>{link('Workshop Discord', DISCORD, 'button outline')} {link('Venue events', NINTH + '/events', 'button outline')}</article></div>{content_note("Studio update", CONFIG["news_update"])}</main>''')
+<article class="market-panel prose"><h2>Development and community updates</h2><p>Find project announcements in the Workshop Discord and venue events on The Ninth Life website.</p>{link('Workshop Discord', DISCORD, 'button outline')} {link('Venue events', NINTH + '/events', 'button outline')}</article></div>{content_note("Studio update", CONFIG["news_update"])}<section class="market-section market-panel prose"><h2>Studio updates</h2><p data-tgw-cms="news">{escape(CONFIG['news_intro'])}</p></section></main>''')
+write('/engine/', 'TGW Engine', 'A free independent game engine planned by TGW.', f"""
+<main id="main" class="market-wrap">{intro('Development tools','TGW Engine','Free to use. Zero engine royalties. Build and publish wherever you choose.')}
+<section class="market-section market-panel prose"><h2>In planning</h2><p>TGW Engine is a planned independent native development engine. The initial foundation is not yet available for download.</p><p>Creators will retain ownership of their games and be free to publish on any platform.</p></section></main>""")
+write('/developer/', 'TGW Developer', 'The planned independent developer programme.', f"""
+<main id="main" class="market-wrap">{intro('Independent by design','TGW Developer','Create, publish and sell without surrendering ownership.')}
+<section class="market-section market-panel prose"><h2>Planned marketplace policies</h2><p>£10 one-time game submission, free asset submissions, 90% developer / 10% TGW revenue split, and an absolute £49.99 price ceiling with category-specific limits. No required exclusivity or engine royalties.</p><p>Seller registration, submissions and payouts are not open yet. Settlement details will be published before launch.</p></section></main>""")
+write('/product/', 'Product details', 'Browse published TGW products.', '<main id="main" class="market-wrap" data-tgw-product><h1>Loading product…</h1></main>',index=False)
 write('/404', 'Page Not Found', 'Return to the Workshop catalogue or contact customer support.',
       f'''<main id="main" class="market-wrap">{intro('404', 'Page not found', 'This page may have moved. Browse the catalogue to find your product.')}{link('Browse the store', '/store/', 'button primary')}</main>''',
       filename='404.html', index=False)
@@ -303,3 +310,4 @@ feed = [
 (ROOT / 'launcher/catalog.json').write_text(
     json.dumps(feed, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n',
 )
+
