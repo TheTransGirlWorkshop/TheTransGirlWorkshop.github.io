@@ -46,7 +46,7 @@ form.addEventListener('submit',async e=>{
   else {
    const data=result(await auth.signIn.email({email,password}));$('auth-password').value='';
    if(data?.user?.emailVerified===false){change('verify','Verify your email before signing in.');return}
-   let token=data?.session?.token;
+   let token=data?.session?.token||data?.token;
    try{const issued=await auth.token();if(issued?.data?.token)token=issued.data.token}catch{}
    if(typeof token!=='string'||token.split('.').length!==3){const session=await auth.getSession();token=session?.data?.session?.token;}
    if(typeof token!=='string'||token.split('.').length!==3)throw Error('Unable to establish your session. Please try again.');
@@ -58,4 +58,5 @@ form.addEventListener('submit',async e=>{
 $('resend-code').addEventListener('click',async()=>{try{result(await auth.emailOtp.sendVerificationOtp({email:$('auth-email').value.trim(),type:'email-verification'}));message('Verification code sent.')}catch(e){message(e.message)}});
 for(const [id,next] of [['create-account','signup'],['forgot-password','reset'],['back-signin','signin']])$(id).addEventListener('click',e=>{e.preventDefault();$('auth-password').value='';change(next,'');message(next==='signup'?'Create one account for TGW and Nexus.':next==='reset'?'Enter your account email.':'Sign in with your Workshop account.')});
 $('sign-out').addEventListener('click',async()=>{try{await request('logout');try{await auth.signOut()}catch{}history.replaceState(null,'',location.pathname);await refresh()}catch(e){message(e.message)}});
+$('auth-submit').disabled=false;
 refresh().catch(e=>message(e.message));

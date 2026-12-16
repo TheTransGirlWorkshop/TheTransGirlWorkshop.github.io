@@ -276,20 +276,20 @@ write('/account/', 'Account & Library', 'Sign in with your Workshop account and 
 <div class="market-account market-section"><section class="market-panel prose"><h2>Your Workshop account</h2>
 <p id="account-status" role="status" aria-live="polite">Checking your account…</p>
 <div id="account-actions">
-<form id="auth-form" autocomplete="on">
+<form id="auth-form" method="post" action="/api/workshop-account" autocomplete="on">
 <h3 id="auth-heading">Sign in</h3>
 <div id="name-field" hidden><label for="auth-name">Display name</label><input id="auth-name" name="name" autocomplete="nickname" maxlength="80"></div>
 <label for="auth-email">Email</label><input id="auth-email" name="email" type="email" autocomplete="username" required>
 <div id="password-field"><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" autocomplete="current-password" maxlength="128" required></div>
 <div id="code-field" hidden><label for="auth-code">Email code</label><input id="auth-code" name="otp" autocomplete="one-time-code" inputmode="numeric" maxlength="12"></div>
-<p><button id="auth-submit" class="button primary" type="submit">Sign in</button> <button id="resend-code" class="button outline" type="button" hidden>Send code again</button></p>
+<p><button id="auth-submit" class="button primary" type="submit" disabled>Sign in</button> <button id="resend-code" class="button outline" type="button" hidden>Send code again</button></p>
 </form>
 <p><a href="#signup" id="create-account">Create an account</a> · <a href="#reset" id="forgot-password">Forgot your password?</a> · <a href="#signin" id="back-signin" hidden>Back to sign in</a></p>
 </div>
 <div id="signed-in" hidden><h3 id="account-name"></h3><p id="account-email"></p><h3>Your library</h3><ul id="owned-games"></ul><p>{link('Browse store', '/store/', 'button primary')} {link('Get TGW Nexus', '/launcher/', 'button outline')} <a id="admin-link" class="button outline" href="/admin/" hidden>Administration</a></p><p><button id="sign-out" type="button" class="button outline">Sign out</button></p></div>
 <p>Use the same sign-in and registration as the Workshop Launcher. {link('Account support', '/support')}.</p></section>
 <section class="market-panel prose"><h2>The Ninth Life</h2><p>Sign in with Discord on the venue website for its separate member account and entitlements.</p>{link('Sign in to The Ninth Life', NINTH + '/login', 'button outline')}</section></div>
-<script src="/account/account-ui.js?v=3" type="module"></script></main>''')
+<script src="/account/account-ui.js?v=4" type="module"></script></main>''')
 write('/news/', 'Workshop News', 'Find Workshop Launcher release notes, studio updates and project news from The Trans Girl Workshop.',
       f'''<main id="main" class="market-wrap">{crumbs('News')}{intro('Studio updates', 'Workshop news', escape(CONFIG['news_intro']))}
 <div class="market-account market-section"><article class="market-panel prose"><h2>Workshop Launcher 0.4.5</h2><p>Read the release notes for the current Windows installer or browse previous versions.</p>{link('Read release notes', RELEASES + '/tag/launcher-v0.4.5', 'button primary')}</article>
