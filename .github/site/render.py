@@ -49,18 +49,26 @@ def icon_link(label, href, extra=''):
 
 
 def header(active):
-    nav = ''.join(f'<a href="/{slug}/"{" aria-current=\"page\"" if active == slug else ""}>{title}</a>'
-                  for slug, (title, _) in CATEGORIES.items())
+    catalog = [('All products','/store/'), ('Games','/games/'), ('Assets','/assets/'), ('Tools','/tools/'), ('Software','/software/'), ('Multiplayer servers','/servers/'), ('VRChat worlds','/vrc-worlds/')]
+    def dropdown(label, entries, selected=False):
+        current = ' aria-current="page"' if selected else ''
+        return f'<details class="nav-menu"><summary{current}>{label}<span class="nav-chevron" aria-hidden="true"></span></summary><div class="nav-popover">{"".join(link(name, url) for name,url in entries)}</div></details>'
     return f'''<a class="market-skip" href="#main">Skip to content</a>
 <header class="market-header">
   <div class="market-wrap market-top">
     <a class="market-brand" href="/" aria-label="{LABEL} home"><img src="/assets/tgw-mark.webp" width="42" height="42" alt=""><span>The Trans Girl <strong>Workshop</strong></span></a>
-    <nav class="market-utilities" aria-label="Site tools">
-      {icon_link('Store', '/store/')}{icon_link('Search', '/store/#search', ' data-open-search')}{icon_link('Account', '/account/')}
-      {link('Support', '/support', 'utility market-support')}
+    <nav class="market-mainnav" aria-label="Main navigation">
+      {link('Store', '/store/', 'nav-direct')}{dropdown('Browse',catalog,active in CATEGORIES and active!='launcher')}
+      {dropdown('Create',[('TGW Engine','/engine/'),('Developer portal','/developer/'),('Asset marketplace','/assets/')])}
+      {dropdown('Community',[('Studio news','/news/'),('Discord',DISCORD),('Customer support','/support')])}
+    </nav>
+    <form class="header-search" action="/store/" method="get" role="search">
+      <label class="sr-only" for="header-q">Search the store</label><input id="header-q" name="q" type="search" placeholder="Search store" autocomplete="off"><button type="submit" aria-label="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">{symbol('Search')}</svg></button>
+    </form>
+    <nav class="market-utilities" aria-label="Account and client">
+      {icon_link('Account', '/account/')}{link('Get Nexus', '/launcher/', 'utility nexus-download')}
     </nav>
   </div>
-  <nav class="market-wrap market-nav" aria-label="Product categories">{nav}<a href="/engine/">Engine</a><a href="/developer/">Developer</a></nav>
 </header>'''
 
 
@@ -158,33 +166,25 @@ def intro(label, headline, summary, actions=''):
     return f'<div class="page-intro"><p class="market-kicker">{label}</p><h1>{headline}</h1><p>{summary}</p>{actions}</div>'
 
 
-FEATURE_LABELS = {'obscura-index': 'Explore the game', 'the-ninth-life': 'Explore the venue', 'statepulse-rp': 'View the server project'}
-hero_items = [P[slug] for slug in HOME['carousel']]
-slides = ''.join(f'''<article class="feature-slide" data-slide id="feature-{i}"{' hidden' if i else ''}>
+hero_items = [P[slug] for slug in HOME['featured']]
+def feature_slide(product, i):
+    return f'''<article class="feature-slide" data-slide id="feature-{i}"{' hidden' if i else ''}>
 <div class="feature-art">{media(product, priority=i == 0)}</div><div class="feature-copy">
-<p class="market-kicker">{escape(product['kind'])}</p><h2>{escape(product['name'])}</h2><p>{escape(product['summary'])}</p>
-<div class="feature-actions">{link(FEATURE_LABELS.get(product['slug'], 'Explore product'), path(product), 'button primary')}{link('Browse store', '/store/', 'button glass')}</div>
-</div></article>''' for i, product in enumerate(hero_items))
-slide_buttons = ''.join(f'''<button type="button" class="feature-choice" data-slide-to="{i}" aria-controls="feature-{i}" aria-pressed="{str(i == 0).lower()}">
-<span class="choice-image">{media(product, compact=True)}</span><span><small>{escape(product['status'])}</small><strong>{escape(product['name'])}</strong></span></button>'''
-                        for i, product in enumerate(hero_items))
-home = f'''<main id="main" class="market-wrap">
-<div class="discover-title brand-feature">
-<div class="brand-feature-copy"><h1 data-tgw-cms="heading">{escape(HOME['heading'])}</h1><p data-tgw-cms="tagline">Independent by design.</p>{link('Browse the catalogue', '/store/', 'text-link')}</div>
-<picture class="brand-feature-art"><source media="(max-width: 670px)" srcset="/assets/tgw-banner-720.webp"><img src="/assets/tgw-banner.webp" width="1440" height="480" alt="" decoding="async"></picture>
-</div>
-<section class="feature" aria-label="Featured Workshop projects" data-carousel data-legacy-catalogue><div class="feature-stage" aria-live="off">{slides}</div>
-<div class="feature-rail" hidden><div class="feature-choices">{slide_buttons}</div><div class="feature-controls"><button type="button" data-prev aria-label="Previous feature">←</button><button type="button" data-play aria-label="Pause rotation">Ⅱ</button><button type="button" data-next aria-label="Next feature">→</button></div></div>
-</section>
-<section class="market-section" id="projects"><div class="section-heading"><h2>Browse by category</h2></div><div class="category-shortcuts">
-{''.join(link(title, f'/{slug}/') for slug, (title, _) in CATEGORIES.items())}</div></section>
-<p data-tgw-cms="announcement" hidden></p><p data-tgw-cms="maintenance" hidden></p><section class="market-section"><div class="section-heading"><h2>Featured from the Workshop</h2>{link('Browse catalogue','/store/','text-link')}</div><div class="market-grid" data-tgw-grid="featured">{''.join(card(P[key]) for key in HOME['featured'])}</div></section>
-<section class="launcher-spotlight"><div><p class="market-kicker">Free for Windows · Version 0.4.5</p><h2>TGW Nexus — your library, in one place</h2><p>Sign in to buy and install available Workshop games, redeem access codes and receive updates.</p>{link('Explore TGW Nexus', '/launcher/', 'button primary')}</div>
-<img src="/assets/workshop-launcher-preview.webp" width="1080" height="720" alt="Workshop Launcher home screen" loading="lazy" decoding="async"></section>
-<div data-legacy-catalogue>{section('Released games and software', HOME['releases'], '/games/', 'Browse games')}</div>
-<div data-legacy-catalogue>{section('In development', HOME['upcoming'], '/servers/', 'Explore servers')}</div>
-<div data-legacy-catalogue>{section('VRChat showcase', HOME['worlds'], '/vrc-worlds/', 'Explore VRC Worlds')}</div>
-<section class="market-section update-strip"><div><h2>Workshop news</h2><p>Release notes for Workshop Launcher and development updates from the studio community.</p></div>{link('Read studio updates', '/news/', 'button outline')}</section>
+<p class="feature-meta">{escape(product['kind'])}</p><h2>{escape(product['name'])}</h2><p class="feature-description">{escape(product['summary'])}</p>
+<div class="feature-bottom"><div class="feature-offer"><span>{escape(product['status'])}</span><strong>{escape(product['price'])}</strong></div>{link('View product', path(product), 'button primary')}</div></div></article>'''
+slides=''.join(feature_slide(p,i) for i,p in enumerate(hero_items))
+slide_buttons=''.join(f'''<button type="button" class="feature-choice" data-slide-to="{i}" aria-controls="feature-{i}" aria-pressed="{str(i == 0).lower()}"><span class="choice-image">{media(product, compact=True)}</span><span><strong>{escape(product['name'])}</strong><small>{escape(product['kind'])}</small></span></button>''' for i, product in enumerate(hero_items))
+home = f'''<main id="main" class="market-wrap store-home">
+<div class="store-intro"><div><h1 data-tgw-cms="heading">Discover the Workshop</h1><p data-tgw-cms="tagline">Independent games and digital creations.</p></div>{link('View all products','/store/','text-link')}</div>
+<p class="store-notice" data-tgw-cms="announcement" hidden></p><p class="store-notice" data-tgw-cms="maintenance" hidden></p>
+<section class="feature" aria-label="Featured products" data-carousel data-tgw-hero><div class="feature-stage" aria-live="polite">{slides}</div>
+<div class="feature-rail" hidden><div class="feature-choices">{slide_buttons}</div><div class="feature-controls"><button type="button" data-prev aria-label="Previous feature">←</button><button type="button" data-next aria-label="Next feature">→</button></div></div></section>
+<section class="market-section catalogue-home"><div class="section-heading"><h2>Explore the store</h2>{link('Browse all →','/store/','text-link')}</div>
+<div class="market-grid home-products" data-tgw-grid="all">{''.join(card(p) for p in PRODUCTS)}</div></section>
+<section class="ecosystem-promo" aria-label="Create and play with TGW">
+<div><p class="market-kicker">Play</p><h2>TGW Nexus</h2><p>Find your games, manage downloads and keep your library up to date.</p>{link('Explore Nexus', '/launcher/', 'text-link')}</div>
+<div><p class="market-kicker">Create</p><h2>TGW Engine</h2><p>Our planned free engine for independent creators.</p>{link('About the engine', '/engine/', 'text-link')}</div>
+<div><p class="market-kicker">Publish</p><h2>TGW Developer</h2><p>Discover our independent publishing policies and marketplace plans.</p>{link('Developer programme', '/developer/', 'text-link')}</div></section>
 </main>'''
 write('/', 'Independent Games, Software & Digital Store', 'Explore independent games, tools, software, FiveM servers and VRChat worlds from The Trans Girl Workshop.', home, kind='WebSite')
 
@@ -207,7 +207,7 @@ for slug, (title, description) in CATEGORIES.items():
         continue
     items = [item for item in PRODUCTS if slug in item['groups']]
     featured = items[0] if items else None
-    category_hero = f'<div class="category-hero">{intro("Workshop catalogue", title, description)}<div class="category-art" data-legacy-catalogue>{media(featured, priority=True) if featured else ""}</div></div>'
+    category_hero = f'<div class="store-category-intro"><h1>{escape(title)}</h1><p>{escape(description)}</p></div>'
     heading = 'Published assets' if slug == 'assets' else f'Explore {title}'
     content = f'''<main id="main" class="market-wrap">{crumbs(title)}{category_hero}
 <section class="market-section"><div class="section-heading"><h2>{heading}</h2>{link("Full catalogue", "/store/", "text-link")}</div>
@@ -274,7 +274,7 @@ preserve_article('support.html', '/support', 'Customer Support',
 write('/account/', 'Account & Library', 'Open the appropriate Workshop or Ninth Life account and get help with downloads, purchases and password recovery.',
       f'''<main id="main" class="market-wrap">{crumbs('Account')}{intro('Customer access', 'Account & Library', 'Choose where you signed up or made your purchase.')}
 <div class="market-account market-section"><section class="market-panel prose"><h2>Workshop games</h2><p>Open Workshop Launcher and sign in to access your Workshop account, redeem an invitation or install a game from Library.</p>
-{link('Get Workshop Launcher (current version)', '/launcher/', 'button primary')}<p>For a copy of purchase details or access help, {link('contact customer support', '/support')}.</p></section>
+{link('Get TGW Nexus (current launcher)', '/launcher/', 'button primary')}<p>For a copy of purchase details or access help, {link('contact customer support', '/support')}.</p></section>
 <section class="market-panel prose"><h2>The Ninth Life</h2><p>Sign in with Discord on the venue website for its member account and entitlements.</p>{link('Sign in to The Ninth Life', NINTH + '/login', 'button outline')}</section></div></main>''')
 write('/news/', 'Workshop News', 'Find Workshop Launcher release notes, studio updates and project news from The Trans Girl Workshop.',
       f'''<main id="main" class="market-wrap">{crumbs('News')}{intro('Studio updates', 'Workshop news', escape(CONFIG['news_intro']))}

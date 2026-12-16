@@ -14,12 +14,18 @@
 <header class="market-header">
   <div class="market-wrap market-top">
     <a class="market-brand" href="/" aria-label="The Trans Girl Workshop home"><img src="/assets/tgw-mark.webp" width="42" height="42" alt=""><span>The Trans Girl <strong>Workshop</strong></span></a>
-    <nav class="market-utilities" aria-label="Site tools">
-      <a href="/store/" class="utility"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 8h16l1 12H3L4 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg><span>Store</span></a><a href="/store/#search" class="utility" data-open-search><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><span>Search</span></a><a href="/account/" class="utility"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20v-2c0-5 15-5 15 0v2"/></svg><span>Account</span></a>
-      <a class="utility market-support" href="/support">Support</a>
+    <nav class="market-mainnav" aria-label="Main navigation">
+      <a class="nav-direct" href="/store/">Store</a><details class="nav-menu"><summary>Browse<span class="nav-chevron" aria-hidden="true"></span></summary><div class="nav-popover"><a href="/store/">All products</a><a href="/games/">Games</a><a href="/assets/">Assets</a><a href="/tools/">Tools</a><a href="/software/">Software</a><a href="/servers/">Multiplayer servers</a><a href="/vrc-worlds/">VRChat worlds</a></div></details>
+      <details class="nav-menu"><summary>Create<span class="nav-chevron" aria-hidden="true"></span></summary><div class="nav-popover"><a href="/engine/">TGW Engine</a><a href="/developer/">Developer portal</a><a href="/assets/">Asset marketplace</a></div></details>
+      <details class="nav-menu"><summary>Community<span class="nav-chevron" aria-hidden="true"></span></summary><div class="nav-popover"><a href="/news/">Studio news</a><a href="https://discord.gg/jWqy4XeeCW">Discord</a><a href="/support">Customer support</a></div></details>
+    </nav>
+    <form class="header-search" action="/store/" method="get" role="search">
+      <label class="sr-only" for="header-q">Search the store</label><input id="header-q" name="q" type="search" placeholder="Search store" autocomplete="off"><button type="submit" aria-label="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></button>
+    </form>
+    <nav class="market-utilities" aria-label="Account and client">
+      <a href="/account/" class="utility"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20v-2c0-5 15-5 15 0v2"/></svg><span>Account</span></a><a class="utility nexus-download" href="/launcher/">Get Nexus</a>
     </nav>
   </div>
-  <nav class="market-wrap market-nav" aria-label="Product categories"><a href="/games/">TGW Games</a><a href="/tools/">Tools</a><a href="/software/">Software</a><a href="/servers/">Servers</a><a href="/assets/">TGW Assets</a><a href="/launcher/">TGW Nexus</a><a href="/vrc-worlds/">VRC Worlds</a><a href="/engine/">Engine</a><a href="/developer/">Developer</a></nav>
 </header>
 <main id="main" class="market-wrap"><div class="page-intro"><p class="market-kicker">Development tools</p><h1>TGW Engine</h1><p>Free to use. Zero engine royalties. Build and publish wherever you choose.</p></div>
 <section class="market-section market-panel prose"><h2>In planning</h2><p>TGW Engine is a planned independent native development engine. The initial foundation is not yet available for download.</p><p>Creators will retain ownership of their games and be free to publish on any platform.</p></section></main><footer class="market-footer"><div class="market-wrap market-footer-grid">

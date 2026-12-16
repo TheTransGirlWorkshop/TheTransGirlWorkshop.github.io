@@ -4,59 +4,26 @@ const matchesQuery = (text, query) => {
   return query.toLowerCase().trim().split(/\s+/).every(term => content.includes(term));
 };
 
-const carousel = document.querySelector('[data-carousel]');
-if (carousel) {
-  const slides = [...carousel.querySelectorAll('[data-slide]')];
-  const choices = [...carousel.querySelectorAll('[data-slide-to]')];
-  const rail = carousel.querySelector('.feature-rail');
-  const play = rail.querySelector('[data-play]');
-  const stage = carousel.querySelector('.feature-stage');
-  let current = 0;
-  let timer;
-  let playing = !reduceMotion.matches;
-  let hovered = false;
+// Accessible dropdown navigation; no wrapping row of category tabs.
+const menus=[...document.querySelectorAll('.nav-menu')];
+for(const menu of menus)menu.addEventListener('toggle',()=>{if(menu.open)for(const other of menus)if(other!==menu)other.open=false});
+document.addEventListener('click',e=>{for(const menu of menus)if(!menu.contains(e.target))menu.open=false});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const menu of menus)if(menu.open){menu.open=false;menu.querySelector('summary').focus()}});
 
-  function advance(index, announce = false) {
-    current = (index + slides.length) % slides.length;
-    stage.setAttribute('aria-live', announce ? 'polite' : 'off');
-    slides.forEach((slide, i) => {
-      slide.hidden = i !== current;
-      choices[i].setAttribute('aria-pressed', String(i === current));
-    });
-  }
-  function updateClock() {
-    clearInterval(timer);
-    play.textContent = playing ? 'Ⅱ' : '▷';
-    play.setAttribute('aria-label', playing ? 'Pause rotation' : 'Start rotation');
-    const focused = carousel.contains(document.activeElement);
-    if (playing && !hovered && !focused && !document.hidden) {
-      timer = setInterval(() => advance(current + 1), 8500);
-    }
-  }
-  function choose(index) {
-    playing = false;
-    updateClock();
-    advance(index, true);
-  }
-  rail.hidden = false;
-  choices.forEach((button, i) => button.addEventListener('click', () => choose(i)));
-  rail.querySelector('[data-prev]').addEventListener('click', () => choose(current - 1));
-  rail.querySelector('[data-next]').addEventListener('click', () => choose(current + 1));
-  play.addEventListener('click', () => {
-    playing = !playing;
-    updateClock();
-  });
-  carousel.addEventListener('mouseenter', () => { hovered = true; updateClock(); });
-  carousel.addEventListener('mouseleave', () => { hovered = false; updateClock(); });
-  carousel.addEventListener('focusin', updateClock);
-  carousel.addEventListener('focusout', () => setTimeout(updateClock, 0));
-  document.addEventListener('visibilitychange', updateClock);
-  reduceMotion.addEventListener('change', event => {
-    if (event.matches) playing = false;
-    updateClock();
-  });
-  updateClock();
+function initCarousel(){
+ const carousel=document.querySelector('[data-carousel]');if(!carousel)return;
+ const slides=[...carousel.querySelectorAll('[data-slide]')],choices=[...carousel.querySelectorAll('[data-slide-to]')];
+ const rail=carousel.querySelector('.feature-rail');if(!slides.length||!rail)return;
+ let current=0;
+ const choose=i=>{current=(i+slides.length)%slides.length;slides.forEach((slide,n)=>{slide.hidden=n!==current;choices[n]?.setAttribute('aria-pressed',String(n===current))})};
+ rail.hidden=slides.length<2;
+ choices.forEach((button,i)=>button.onclick=()=>choose(i));
+ const prev=rail.querySelector('[data-prev]'),next=rail.querySelector('[data-next]');
+ if(prev)prev.onclick=()=>choose(current-1);if(next)next.onclick=()=>choose(current+1);
+ choose(0);
 }
+initCarousel();
+document.addEventListener('tgw-hero-updated',initCarousel);
 
 const catalogue = document.querySelector('[data-catalogue]');
 if (catalogue) {
@@ -134,7 +101,7 @@ if (dialog && dialog.showModal) {
       return row;
     }));
   }
-  document.querySelector('[data-open-search]').addEventListener('click', event => {
+  document.querySelector('[data-open-search]')?.addEventListener('click', event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     dialog.showModal();
