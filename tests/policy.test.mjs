@@ -19,3 +19,5 @@ test('Access validates actual signed RSA JWT and rejects wrong audience, forged 
  for(const changes of [{aud:['wrong']},{exp:1},{email:'other@example.com'}])await assert.rejects(verifyAccess(await req(changes),env,f,1000));
  const r=await req();const t=r.headers.get('Cf-Access-Jwt-Assertion').split('.');t[2]=(t[2][0]==='A'?'B':'A')+t[2].slice(1);await assert.rejects(verifyAccess(new Request(r.url,{headers:{'Cf-Access-Jwt-Assertion':t.join('.')}}),env,f,1000));
 });
+
+test('legacy Nexus artwork resolves to the new screenshot without overriding custom admin art',()=>{const x=structuredClone(seed);const p=x.products.find(p=>p.slug==='launcher');p.visibility='Public';p.art='/assets/workshop-launcher-preview.webp';assert.equal(publicCatalogue(x).products.find(p=>p.slug==='launcher').art,'/assets/nexus-store-0.5.0.webp');assert.equal(p.art,'/assets/workshop-launcher-preview.webp');p.art='/assets/custom.webp';assert.equal(publicCatalogue(x).products.find(p=>p.slug==='launcher').art,'/assets/custom.webp')});

@@ -39,6 +39,8 @@ export function validateCatalogue(value) {
   return {products,cms:{heading:cms.heading,tagline:cms.tagline,announcement:cms.announcement,news:cms.news,maintenance:cms.maintenance,featured:cms.featured}};
 }
 export function publicCatalogue(value) {
-  const products=value.products.filter(p=>p.visibility==='Public');
+  const products=value.products.filter(p=>p.visibility==='Public').map(p=>
+    p.slug==='launcher' && p.art==='/assets/workshop-launcher-preview.webp'
+      ? {...p,art:'/assets/nexus-store-0.5.0.webp'} : p);
   return {products,cms:{...value.cms,featured:value.cms.featured.filter(id=>products.some(p=>p.slug===id))}};
 }
