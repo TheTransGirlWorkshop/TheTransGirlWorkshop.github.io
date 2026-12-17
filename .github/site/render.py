@@ -77,7 +77,7 @@ def footer(home=False):
     return f'''<footer class="market-footer"><div class="market-wrap market-footer-grid">
 <div><a class="market-brand" href="/"><img src="/assets/tgw-mark.webp" width="42" height="42" alt=""><span>The Trans Girl <strong>Workshop</strong></span></a><p>Independent games, software and online communities.</p></div>
 <div><h2>Workshop</h2>{link('Store', '/store/')}{link('TGW Nexus', '/launcher/')}{link('TGW Engine', '/engine/')}{link('Developer', '/developer/')}{link('Account and library', '/account/')}{link('News', '/news/')}</div>
-<div><h2>Community</h2>{link('Discord', DISCORD)}{link('YouTube', 'https://www.youtube.com/@TheTransGirlWorkshop')}{link('GitHub', GITHUB)}{link('itch.io', 'https://the-trans-girl-workshop.itch.io/')}{link('Game Jolt', 'https://gamejolt.com/@TheTransGirlWorkshop')}{facebook}</div>
+<div><h2>Community</h2>{link('Discord', DISCORD)}{link('YouTube', 'https://www.youtube.com/@TheTransGirlWorkshop')}{link('GitHub', GITHUB)}{link('Game Jolt', 'https://gamejolt.com/@TheTransGirlWorkshop')}{facebook}</div>
 <div><h2>Help and legal</h2>{link('Customer support', '/support')}{link('Contact the Workshop', 'mailto:contact@thetransgirlworkshop.com')}{link('TrapDoor privacy', '/legal/trapdoor/privacy.html')}{link('TrapDoor terms', '/legal/trapdoor/terms.html')}</div>
 </div><div class="market-wrap market-copyright">© 2026 {LABEL}</div></footer>
 <dialog class="search-dialog" aria-labelledby="quick-search-title"><form action="/store/" method="get">
@@ -96,7 +96,7 @@ def metadata(url, title, summary, image, kind='WebPage'):
             'logo': ORIGIN + '/assets/tgw-mark.webp',
             'sameAs': [
                 GITHUB, 'https://www.youtube.com/@TheTransGirlWorkshop', DISCORD,
-                'https://the-trans-girl-workshop.itch.io/', 'https://gamejolt.com/@TheTransGirlWorkshop',
+                'https://gamejolt.com/@TheTransGirlWorkshop',
                 'https://www.facebook.com/TheTransGirlWorkshop/',
             ],
         })
