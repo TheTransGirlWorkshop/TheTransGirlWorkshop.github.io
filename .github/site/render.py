@@ -292,7 +292,7 @@ write('/account/', 'Account & Library', 'Sign in with your Workshop account and 
 <script src="/account/account-ui.js?v=5" type="module"></script></main>''')
 write('/news/', 'Workshop News', 'Find Workshop Launcher release notes, studio updates and project news from The Trans Girl Workshop.',
       f'''<main id="main" class="market-wrap">{crumbs('News')}{intro('Studio updates', 'Workshop news', escape(CONFIG['news_intro']))}
-<div class="market-account market-section"><article class="market-panel prose"><h2>Workshop Launcher 0.4.5</h2><p>Read the release notes for the current Windows installer or browse previous versions.</p>{link('Read release notes', RELEASES + '/tag/launcher-v0.4.5', 'button primary')}</article>
+<div class="market-account market-section"><article class="market-panel prose"><h2>TGW Nexus 0.5.1</h2><p>Read the release notes for the current Windows installer or browse previous versions.</p>{link('Read release notes', RELEASES + '/tag/launcher-v0.5.1', 'button primary')}</article>
 <article class="market-panel prose"><h2>Development and community updates</h2><p>Find project announcements in the Workshop Discord and venue events on The Ninth Life website.</p>{link('Workshop Discord', DISCORD, 'button outline')} {link('Venue events', NINTH + '/events', 'button outline')}</article></div>{content_note("Studio update", CONFIG["news_update"])}<section class="market-section market-panel prose"><h2>Studio updates</h2><p data-tgw-cms="news">{escape(CONFIG['news_intro'])}</p></section></main>''')
 write('/engine/', 'TGW Engine', 'A free independent game engine planned by TGW.', f"""
 <main id="main" class="market-wrap">{intro('Development tools','TGW Engine','Free to use. Zero engine royalties. Build and publish wherever you choose.')}
