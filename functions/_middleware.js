@@ -1,10 +1,11 @@
+import {localise} from './_shared/regional-pricing.mjs';
 // Prevent stale static store entries from reappearing after the owner hides a listing.
 // The existing launcher catalogue and downloadable binaries are deliberately unchanged.
 import {productSlug, productUrl} from './_shared/product-routes.mjs';
 import {productPage} from './_shared/product-page.mjs';
 import {publicCatalogue} from './_shared/policy.mjs';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money=p=>p.pricePence===null?'':p.pricePence===0?'Free':new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(p.pricePence/100);
+const money=p=>p.pricePence===null?'':p.pricePence===0?'Free':(p.displayPrice||new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(p.pricePence/100));
 const status=p=>p.release!=='Unannounced'?p.release:p.development!=='Not specified'?p.development:p.legacyStatus;
 const detail=p=>productUrl(p.slug);
 const art=(p)=>p.art?'<img src="'+esc(p.art)+'" alt="'+esc(p.name)+'" loading="lazy" decoding="async">':'<div class="type-art">'+esc(p.name)+'</div>';
@@ -16,7 +17,7 @@ export async function onRequest(ctx){
  if(ctx.request.method!=='GET'||(!categoryPaths.has(pathname)&&slug===null))return ctx.next();
  if(!db)return unavailable();
  let c;
- try{const row=await db.prepare('SELECT published FROM catalogue WHERE id=1').first();if(!row)return unavailable();c=publicCatalogue(JSON.parse(row.published));}catch{return unavailable()}
+ try{const row=await db.prepare('SELECT published FROM catalogue WHERE id=1').first();if(!row)return unavailable();c=publicCatalogue(JSON.parse(row.published));c.products=await localise(c.products,ctx.request,ctx.env);}catch{return unavailable()}
  if(slug!==null){
  const p=c.products.find(p=>p.slug===slug);if(!p)return new Response('Product unavailable. Return to the TGW store.',{status:404,headers:{'Cache-Control':'no-store','Content-Type':'text/plain; charset=utf-8'}});
  if(pathname.startsWith('/product')&& !productUrl(slug).startsWith('/product/'))return Response.redirect(new URL(productUrl(slug),url),302);

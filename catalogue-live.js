@@ -1,6 +1,6 @@
 // Progressive public catalogue. The legacy launcher feed is intentionally not modified.
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
-const price=p=>p.pricePence===null?'':p.pricePence===0?'Free':new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(p.pricePence/100);
+const price=p=>p.pricePence===null?'':p.pricePence===0?'Free':(p.displayPrice||new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(p.pricePence/100));
 const stage=p=>p.release!=='Unannounced'?p.release:p.development!=='Not specified'?p.development:p.legacyStatus;
 const slugUrl=p=>p.url;
 function card(p){

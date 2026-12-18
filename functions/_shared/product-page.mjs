@@ -1,6 +1,6 @@
 import {originalContent} from './product-content.mjs';
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money=p=>p.pricePence===null?'':p.pricePence===0?'Free':new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(p.pricePence/100);
+const money=p=>p.pricePence===null?'':p.pricePence===0?'Free':(p.displayPrice||new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(p.pricePence/100));
 const section=(title,value)=>value?'<section class="content-section reading-width"><h2>'+title+'</h2><p style="white-space:pre-wrap">'+esc(value)+'</p></section>':'';
 export function productPage(p){
  const available=['Released','Early Access'].includes(p.release)&&!['Cancelled','On Hold'].includes(p.development);

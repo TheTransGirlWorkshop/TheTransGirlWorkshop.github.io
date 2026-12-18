@@ -1,5 +1,5 @@
 export const ORIGIN='https://thetransgirlworkshop.com';
-export const SERVICE='https://br-rapid-dawn-b9gv4cpu-workshopapi.compute.c-7.eu-central-1.aws.neon.tech';
+export const SERVICE='https://tgw-nexus.tiesrcool.workers.dev';
 export const OWNER='admin@thetransgirlworkshop.com';
 const SESSION='__Host-tgw-workshop', DEVICE='__Host-tgw-device';
 const randomPattern=/^[A-Za-z0-9_-]{43}$/, tokenPattern=/^tgw_[A-Za-z0-9_-]{43}$/;
@@ -32,9 +32,9 @@ export async function verifyWorkshopOwner(req,fetcher=fetch){
  const p=await profile(fetcher,t);if(!eligible(p))throw Error('Not authorised');
  return {id:p.user.id,email:p.user.email.toLowerCase(),role:'owner'};
 }
-export async function account(req,fetcher=fetch){
- if(new URL(req.url).origin!==ORIGIN)return json({error:'Unavailable on this host.'},403);
- if(req.method==='POST'&&(req.headers.get('Origin')!==ORIGIN||req.headers.get('Sec-Fetch-Site')==='cross-site'))return json({error:'Invalid origin.'},403);
+export async function account(req,fetcher=fetch,origin=ORIGIN){
+ if(new URL(req.url).origin!==origin)return json({error:'Unavailable on this host.'},403);
+ if(req.method==='POST'&&(req.headers.get('Origin')!==origin||req.headers.get('Sec-Fetch-Site')==='cross-site'))return json({error:'Invalid origin.'},403);
  let stage='request';
  try{
   const t=sessionToken(req);
@@ -42,6 +42,7 @@ export async function account(req,fetcher=fetch){
    if(new URL(req.url).searchParams.get('view')==='health'){const r=await api(fetcher,'/me',null);return json({available:r.status===401},r.status===401?200:503);}
    if(!t)return json({signedIn:false});
    const p=await profile(fetcher,t);if(!p)return json({signedIn:false},200,[cookie(SESSION,'',0)]);
+   if(new URL(req.url).searchParams.get('view')==='profile'){const r=await api(fetcher,'/social/view-profile',t,{target:p.user.id},'POST');if(!r.ok)return json({error:'Profile unavailable.'},503);const d=await r.json();return json({name:d.name,bio:d.bio,joined:d.joined,avatar_image:d.avatar_image,banner_image:d.banner_image});}
    if(new URL(req.url).searchParams.get('view')==='library'){
     const r=await api(fetcher,'/library/catalogue',t);if(!r.ok)return json({error:'Library temporarily unavailable.'},503);
     const list=await r.json();if(!Array.isArray(list))throw Error('Invalid library');
@@ -51,7 +52,9 @@ export async function account(req,fetcher=fetch){
   }
   if(req.method!=='POST')return json({error:'Method not allowed.'},405);
   if(!req.headers.get('Content-Type')?.startsWith('application/json'))return json({error:'JSON required.'},415);
-  const {action,identityToken}=await req.json();
+  const {action,identityToken,email,password,name,otp}=await req.json();
+  if(action==='login'){const r=await api(fetcher,'/auth/login',null,{email,password},'POST');if(!r.ok)return json({error:'Invalid credentials or account unavailable.'},r.status);const d=await r.json();if(!tokenPattern.test(d.token))throw Error('Invalid session');const p=await profile(fetcher,d.token);if(!p)throw Error('Invalid profile');return json({signedIn:true,admin:eligible(p)},200,[cookie(SESSION,d.token,604800),cookie(DEVICE,'',0)]);}
+  if(['register','verify','request-reset','reset-password','send-verification'].includes(action)){const r=await api(fetcher,'/auth/'+action,null,{email,password,name,otp},'POST');return json(await r.json(),r.status);}
   if(action==='connect'){
    // A verified Neon identity is exchanged through the existing native-session service.
    if(t&&await profile(fetcher,t))return json({error:'Already signed in.'},409);
@@ -64,7 +67,7 @@ export async function account(req,fetcher=fetch){
    const started=await api(fetcher,'/device/start',null,{challenge},'POST');
    if(!started.ok)return json({error:'Account service is busy. Try again shortly.'},503);
    const d=await started.json();
-   if(!randomPattern.test(d.device)||! /^[A-Z0-9_-]{10}$/.test(d.userCode)||d.verificationUrl!==SERVICE+'/#device='+d.userCode)throw Error('Invalid device');
+   if(!randomPattern.test(d.device)||! /^[A-Z0-9_-]{10}$/.test(d.userCode)||![SERVICE,'https://br-rapid-dawn-b9gv4cpu-workshopapi.compute.c-7.eu-central-1.aws.neon.tech'].some(base=>d.verificationUrl===base+'/#device='+d.userCode))throw Error('Invalid device');
    stage='device-approve';
    const approval=await api(fetcher,'/device/approve',identityToken,{userCode:d.userCode},'POST');
    if(!approval.ok)return json({error:'Unable to connect your account.'},403);
@@ -83,7 +86,7 @@ export async function account(req,fetcher=fetch){
    const r=await api(fetcher,'/device/start',null,{challenge},'POST');
    if(!r.ok)return json({error:r.status===429?'Sign-in is busy. Try again later.':'Unable to start sign-in.'},r.status===429?429:503);
    const d=await r.json();
-   if(!randomPattern.test(d.device)||! /^[A-Z0-9_-]{10}$/.test(d.userCode)||d.verificationUrl!==SERVICE+'/#device='+d.userCode||d.expiresIn!==300)throw Error('Invalid response');
+   if(!randomPattern.test(d.device)||! /^[A-Z0-9_-]{10}$/.test(d.userCode)||![SERVICE,'https://br-rapid-dawn-b9gv4cpu-workshopapi.compute.c-7.eu-central-1.aws.neon.tech'].some(base=>d.verificationUrl===base+'/#device='+d.userCode)||d.expiresIn!==300)throw Error('Invalid response');
    return json({verificationUrl:d.verificationUrl,userCode:d.userCode,expiresIn:300},200,[cookie(DEVICE,d.device+'.'+verifier,300)]);
   }
   if(action==='poll'){
@@ -106,3 +109,7 @@ export async function account(req,fetcher=fetch){
   return json({error:'Unknown action.'},400);
  }catch(e){const detail=e?.name==='AbortError'?'timeout':(e?.message?.match(/^Profile request failed \((\d{3})\)\.$/)?.[1]||'connection');console.warn('TGW account request failed',stage,detail);return json({error:'Account service unavailable. Reference: '+stage+'-'+detail+'.',code:stage+'-'+detail},503);}
 }
+
+export function configuredFetcher(env,fetcher=fetch){const base=env?.TGW_PRICING_API||SERVICE;if(![SERVICE,'https://tgw-nexus-staging.tiesrcool.workers.dev'].includes(base))throw Error('Invalid account service');return (url,opts={})=>{const h=new Headers(opts.headers);if(base!==SERVICE&&env.TGW_STAGING_TOKEN)h.set('X-TGW-Staging',env.TGW_STAGING_TOKEN);return fetcher(base+url.slice(SERVICE.length),{...opts,headers:h});};}
+
+export function siteOrigin(env){return env?.TGW_PREVIEW_ORIGIN&&env.TGW_PRICING_API==='https://tgw-nexus-staging.tiesrcool.workers.dev'?env.TGW_PREVIEW_ORIGIN:ORIGIN;}

@@ -10,7 +10,7 @@ test('store routes point directly to the original rich product page',()=>{
 });
 test('checkout quote validates live price and uses backend identity; cross-origin writes denied',async()=>{
  const p={...seed.products[0],availability:'Paid purchase'};const env={TGW_CATALOGUE_DB:{prepare(){return {async first(){return {published:JSON.stringify({products:[p]})}}}}}};
- const old=globalThis.fetch;globalThis.fetch=async(url)=>{assert.match(url,/\/catalogue$/);return Response.json([{key:'obscura-vault-zero',listed:true,released:true,salesEnabled:true,currency:'gbp',pricePence:500,offerKey:'offer'}])};
+ const old=globalThis.fetch;globalThis.fetch=async(url)=>{assert.match(url,/\/catalogue\?currency=GBP$/);return Response.json([{key:'obscura-vault-zero',listed:true,released:true,salesEnabled:true,currency:'gbp',pricePence:500,offerKey:'offer',displayCurrency:'GBP',displayAmount:500,price:'GBP 5.00'}])};
  try{
  const base='https://thetransgirlworkshop.com/api/purchase';const q=await onRequest({request:new Request(base+'?slug=obscura-index'),env});assert.equal(q.status,200);assert.equal((await q.json()).available,true);
  p.pricePence=600;const mismatch=await onRequest({request:new Request(base+'?slug=obscura-index'),env});assert.equal(mismatch.status,409);
