@@ -25,7 +25,7 @@ async function profile(fetcher,token){
  if(!r.ok)throw Error('Profile request failed ('+r.status+').');
  const p=await r.json(), u=p.user;
  if(!u||u.emailVerified!==true||u.banned||typeof u.id!=='string'||typeof u.email!=='string')return null;
- return {user:{id:u.id,name:typeof u.name==='string'?u.name:'',email:u.email},admin:p.admin===true,games:Array.isArray(p.games)?p.games.filter(x=>typeof x==='string'):[],access:Array.isArray(p.access)?p.access.map(x=>({gameId:x.gameId,canDownload:x.canDownload===true,availableAt:x.availableAt??null})):[]};
+ return {user:{id:u.id,name:typeof u.name==='string'?u.name:'',email:u.email},admin:p.admin===true,role:typeof p.role==='string'?p.role:'Member',games:Array.isArray(p.games)?p.games.filter(x=>typeof x==='string'):[],access:Array.isArray(p.access)?p.access.map(x=>({gameId:x.gameId,canDownload:x.canDownload===true,availableAt:x.availableAt??null})):[]};
 }
 export async function verifyWorkshopOwner(req,fetcher=fetch){
  const t=sessionToken(req);if(!t)throw Error('Not authorised');
@@ -42,17 +42,20 @@ export async function account(req,fetcher=fetch,origin=ORIGIN){
    if(new URL(req.url).searchParams.get('view')==='health'){const r=await api(fetcher,'/me',null);return json({available:r.status===401},r.status===401?200:503);}
    if(!t)return json({signedIn:false});
    const p=await profile(fetcher,t);if(!p)return json({signedIn:false},200,[cookie(SESSION,'',0)]);
-   if(new URL(req.url).searchParams.get('view')==='profile'){const r=await api(fetcher,'/social/view-profile',t,{target:p.user.id},'POST');if(!r.ok)return json({error:'Profile unavailable.'},503);const d=await r.json();return json({name:d.name,bio:d.bio,joined:d.joined,avatar_image:d.avatar_image,banner_image:d.banner_image});}
+   if(new URL(req.url).searchParams.get('view')==='community'){const r=await api(fetcher,'/social/community',t,{},'POST');return json(await r.json(),r.status);}
+   if(new URL(req.url).searchParams.get('view')==='search'){const q=new URL(req.url).searchParams.get('q')||'';const r=await api(fetcher,'/social/search',t,{q},'POST');return json(await r.json(),r.status);}
+   if(new URL(req.url).searchParams.get('view')==='profile'){const target=new URL(req.url).searchParams.get('target')||p.user.id;const r=await api(fetcher,'/social/view-profile',t,{target},'POST');if(!r.ok)return json({error:'Profile unavailable.'},r.status);const d=await r.json();return json({role:d.role,name:d.name,bio:d.bio,joined:d.joined,avatar_image:d.avatar_image,banner_image:d.banner_image,games:d.games,recent:d.recent,friend_list:d.friend_list,status:d.status,status_text:d.status_text,achievements:d.achievements,playtime:d.playtime,game_id:d.game_id,relationship:d.relationship,requested_by:d.requested_by,self:target===p.user.id,incoming:d.relationship==='pending'&&d.requested_by!==p.user.id});}
    if(new URL(req.url).searchParams.get('view')==='library'){
     const r=await api(fetcher,'/library/catalogue',t);if(!r.ok)return json({error:'Library temporarily unavailable.'},503);
     const list=await r.json();if(!Array.isArray(list))throw Error('Invalid library');
     return json({games:list.filter(g=>p.games.includes(g.key??g.id)).map(g=>({id:g.key??g.id,title:g.title,canDownload:g.canDownload===true,availableAt:g.availableAt??null}))});
    }
-   return json({signedIn:true,user:p.user,admin:eligible(p),games:p.games,access:p.access});
+   return json({signedIn:true,role:p.role,user:p.user,admin:eligible(p),games:p.games,access:p.access});
   }
   if(req.method!=='POST')return json({error:'Method not allowed.'},405);
   if(!req.headers.get('Content-Type')?.startsWith('application/json'))return json({error:'JSON required.'},415);
-  const {action,identityToken,email,password,name,otp}=await req.json();
+  const {action,identityToken,email,password,name,otp,target,relationAction}=await req.json();
+  if(action==='relation'){if(!t)return json({error:'Sign in required'},401);if(!['request','accept','decline','remove','block'].includes(relationAction))return json({error:'Invalid action'},400);const r=await api(fetcher,'/social/relation',t,{target,action:relationAction},'POST');return json(await r.json(),r.status);}
   if(action==='login'){const r=await api(fetcher,'/auth/login',null,{email,password},'POST');if(!r.ok)return json({error:'Invalid credentials or account unavailable.'},r.status);const d=await r.json();if(!tokenPattern.test(d.token))throw Error('Invalid session');const p=await profile(fetcher,d.token);if(!p)throw Error('Invalid profile');return json({signedIn:true,admin:eligible(p)},200,[cookie(SESSION,d.token,604800),cookie(DEVICE,'',0)]);}
   if(['register','verify','request-reset','reset-password','send-verification'].includes(action)){const r=await api(fetcher,'/auth/'+action,null,{email,password,name,otp},'POST');return json(await r.json(),r.status);}
   if(action==='connect'){

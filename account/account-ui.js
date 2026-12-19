@@ -1,3 +1,4 @@
+import {setStaffTag} from '/assets/staff-identity.mjs';
 
 const $=id=>document.getElementById(id), endpoint='/api/workshop-account';
 const status=$('account-status'), form=$('auth-form'), signed=$('signed-in');
@@ -24,13 +25,14 @@ async function refresh(){
  const p=await request();
  $('profile-avatar').src='/assets/tgw-mark.webp';$('profile-banner').style.backgroundImage='';$('profile-joined').textContent='';$('profile-bio').textContent='';signed.hidden=!p.signedIn;$('account-actions').hidden=p.signedIn;
  if(!p.signedIn){renderMode(location.hash.slice(1)||'signin');message('Sign in or create a Workshop account.');return}
- $('account-name').textContent=p.user.name||p.user.email;$('account-email').textContent=p.user.email;$('admin-link').hidden=!p.admin;
+ $('account-name').textContent=p.user.name||p.user.email; renderRole(p.role);$('account-email').textContent=p.user.email;$('admin-link').hidden=!p.admin;
  const returnAdmin=new URLSearchParams(location.search).get('return')==='admin';
  if(returnAdmin&&p.admin){location.replace('/admin/');return}
  const params=new URLSearchParams(location.search),slug=params.get('slug');
  if(params.get('return')==='product'&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(slug||'')){location.replace(slug==='obscura-index'?'/projects/obscura-index':'/product/?id='+encodeURIComponent(slug));return}
- try{const profile=await request(null,{},'?view=profile');if(profile.name)$('account-name').textContent=profile.name;const jpeg=v=>typeof v==='string'&&/^[A-Za-z0-9+/]+={0,2}$/.test(v)&&v.length<=120000?'data:image/jpeg;base64,'+v:null;const avatar=jpeg(profile.avatar_image),banner=jpeg(profile.banner_image);if(avatar)$('profile-avatar').src=avatar;if(banner)$('profile-banner').style.backgroundImage=`url(${banner})`;if(profile.joined&&!Number.isNaN(Date.parse(profile.joined)))$('profile-joined').textContent='Member since '+new Date(profile.joined).toLocaleDateString('en-GB',{month:'long',year:'numeric'});$('profile-bio').textContent=profile.bio||'';}catch{}
+ try{const profile=await request(null,{},'?view=profile');if(profile.name)$('account-name').textContent=profile.name;renderRole(profile.role||p.role);const jpeg=v=>typeof v==='string'&&/^[A-Za-z0-9+/]+={0,2}$/.test(v)&&v.length<=120000?'data:image/jpeg;base64,'+v:null;const avatar=jpeg(profile.avatar_image),banner=jpeg(profile.banner_image);if(avatar)$('profile-avatar').src=avatar;if(banner)$('profile-banner').style.backgroundImage=`url(${banner})`;if(profile.joined&&!Number.isNaN(Date.parse(profile.joined)))$('profile-joined').textContent='Member since '+new Date(profile.joined).toLocaleDateString('en-GB',{month:'long',year:'numeric'});$('profile-bio').textContent=profile.bio||'';}catch{}
  message(returnAdmin?'This account does not have owner access.':'You are signed in.');
+ const staff=$('staff-link');staff.hidden=!['Administrator','Moderator','Support'].includes(p.role)||p.admin;
  const list=$('owned-games');list.replaceChildren();
  try{const library=await request(null,{},'?view=library');
  $('library-count').textContent=`(${library.games.length})`;
@@ -57,3 +59,5 @@ $('auth-submit').disabled=false;
 $('toggle-password').addEventListener('click',()=>{const field=$('auth-password'),show=field.type==='password';field.type=show?'text':'password';$('toggle-password').textContent=show?'Hide':'Show';$('toggle-password').setAttribute('aria-label',show?'Hide password':'Show password');$('toggle-password').setAttribute('aria-pressed',String(show));});
 $('security-reset').addEventListener('click',async()=>{const email=$('account-email').textContent;try{await request('logout');await refresh();$('auth-email').value=email;change('reset','Request a password reset code.');}catch(e){message(e.message)}});
 refresh().catch(e=>{ $('account-actions').hidden=false;message(e.message); });
+
+function renderRole(role){setStaffTag($('account-name'),role);}

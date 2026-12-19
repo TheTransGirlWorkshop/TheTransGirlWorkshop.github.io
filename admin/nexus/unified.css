@@ -1,0 +1,3 @@
+.actions{display:flex;gap:10px;flex-wrap:wrap}#nx-preview{display:block;max-width:100%;max-height:180px;margin-bottom:10px}#nx-articles button{display:block;width:100%;text-align:left;margin:8px 0}#nx-articles small{display:block;color:var(--muted)}#nx-records{overflow:auto}#nx-records table{border-collapse:collapse;width:100%;font-size:13px}#nx-records td,#nx-records th{padding:10px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top;overflow-wrap:anywhere;max-width:420px}#nx-records form{margin-top:20px}button:disabled{opacity:.5;cursor:wait}
+
+#nx-status{border-left:3px solid var(--accent);padding:10px 16px;background:var(--panel)}
