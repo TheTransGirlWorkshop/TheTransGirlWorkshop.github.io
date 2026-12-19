@@ -1,7 +1,9 @@
+import {requestEnvironment} from '../../_shared/request-environment.mjs';
 import {sessionToken,verifyWorkshopOwner,configuredFetcher,SERVICE} from '../../_shared/workshop-account.mjs';
 import {sameOrigin,response} from '../../_shared/auth.mjs';
 const routes={moderation:'/admin/moderation',staff:'/admin/staff-roles',news:'/admin/nexus-news',games:'/admin/games',developers:'/admin/managed-developers',submissions:'/admin/managed-records',reports:'/social/reports',sales:'/admin/sales'};
 export async function onRequest({request,env,params}){
+ env=requestEnvironment(request,env);
  const action=params.action,method=request.method,publicFeed=action==='public-news';
  if(!publicFeed&&!Object.hasOwn(routes,action))return response({error:'Unknown operation'},404);
  if(method!=='GET'&&!(method==='POST'&&['news','developers','staff','moderation'].includes(action)))return response({error:'Method not allowed'},405);

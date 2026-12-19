@@ -1,3 +1,4 @@
+import {requestEnvironment} from '../_shared/request-environment.mjs';
 import {currency,service,gameFor,matches} from '../_shared/regional-pricing.mjs';
 import {siteOrigin,sessionToken} from '../_shared/workshop-account.mjs';
 import {response,sameOrigin} from '../_shared/auth.mjs';
@@ -7,6 +8,7 @@ async function upstream(env,path,token,body){
  return fetch(service(env)+path,{headers,method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,redirect:'manual',signal:AbortSignal.timeout(20000)});
 }
 export async function onRequest({request,env}){
+ env=requestEnvironment(request,env);
  if(new URL(request.url).origin!==siteOrigin(env))return response({error:'Unavailable on this host.'},403);
  if(!['GET','POST'].includes(request.method))return response({error:'Method not allowed'},405);
  if(request.method==='POST'&&(!sameOrigin(request)||!request.headers.get('Content-Type')?.startsWith('application/json')))return response({error:'Invalid request'},403);

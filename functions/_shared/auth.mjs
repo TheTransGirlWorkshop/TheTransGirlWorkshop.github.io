@@ -1,3 +1,4 @@
+import {requestEnvironment} from './request-environment.mjs';
 const fail=()=>{throw new Error('Not authorised')};
 function bytes(s){if(!/^[A-Za-z0-9_-]+$/.test(s)) fail();return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))}
 function parse(s){return JSON.parse(new TextDecoder().decode(bytes(s)))}
@@ -24,7 +25,7 @@ export function response(data,status=200){return new Response(JSON.stringify(dat
 import {verifyWorkshopOwner,sessionToken,configuredFetcher} from './workshop-account.mjs';
 import {verifyOwner} from './owner-auth.mjs';
 export async function verifyAdmin(request,env){
-  if(sessionToken(request)) return verifyWorkshopOwner(request,configuredFetcher(env));
+  if(sessionToken(request)) return verifyWorkshopOwner(request,configuredFetcher(requestEnvironment(request,env)));
   if(env.ADMIN_BOOTSTRAP) return verifyOwner(request,env);
   return verifyAccess(request,env);
 }

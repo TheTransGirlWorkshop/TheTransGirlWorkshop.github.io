@@ -1,5 +1,7 @@
+import {requestEnvironment} from '../_shared/request-environment.mjs';
 import {configuredFetcher,siteOrigin,sessionToken,SERVICE} from '../_shared/workshop-account.mjs';
 export async function onRequest({request,env}){
+ env=requestEnvironment(request,env);
  const url=new URL(request.url), origin=siteOrigin(env), fail=(error,status)=>Response.json({error},{status,headers:{'Cache-Control':'no-store'}});
  if(url.origin!==origin)return fail('Invalid host',403);
  if(!['GET','POST'].includes(request.method))return fail('Method not allowed',405);

@@ -1,5 +1,7 @@
+import {requestEnvironment} from '../_shared/request-environment.mjs';
 import {sessionToken,configuredFetcher,siteOrigin,SERVICE} from '../_shared/workshop-account.mjs';
 export async function onRequest({request,env}){
+ env=requestEnvironment(request,env);
  const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
  if(request.method!=='POST')return reply({error:'Method not allowed'},405);
  if(new URL(request.url).origin!==siteOrigin(env)||request.headers.get('Origin')!==siteOrigin(env)||request.headers.get('Sec-Fetch-Site')==='cross-site')return reply({error:'Invalid origin'},403);
