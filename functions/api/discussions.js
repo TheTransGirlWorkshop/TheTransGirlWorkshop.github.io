@@ -7,6 +7,6 @@ export async function onRequest({request,env}){
  if(!['GET','POST'].includes(request.method))return fail('Method not allowed',405);
  if(request.method==='POST'&&request.headers.get('Origin')!==origin)return fail('Invalid origin',403);
  const token=sessionToken(request);if(!token)return fail('Sign in required',401);
- const body=request.method==='POST'?await request.text():undefined;if(body&&body.length>16000)return fail('Request too large',413);
+ const body=request.method==='POST'?await request.text():undefined;if(body&&body.length>300000)return fail('Request too large',413);
  try{return await configuredFetcher(env)(SERVICE+'/community/discussions'+url.search,{method:request.method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body,redirect:'manual'});}catch{return fail('Discussion service unavailable',503);}
 }
