@@ -6,18 +6,18 @@ const slugUrl=p=>p.url;
 function card(p){
  const article=el('article',undefined,'market-card');article.dataset.entry='';article.dataset.name=p.name;article.dataset.groups=p.groups.join(' ');article.dataset.price=p.pricePence===null?'':p.pricePence/100;article.dataset.search=[p.name,p.summary,p.kind,stage(p),price(p),...p.groups].join(' ');
  const a=el('a',undefined,'card-link');a.href=slugUrl(p);const media=el('div',undefined,'card-media');if(p.art){const img=el('img');img.src=p.art;img.alt='';img.loading='lazy';media.append(img)}else{media.append(el('div',p.name,'type-art'))};
- const body=el('div',undefined,'card-body'),meta=el('div',undefined,'card-meta');meta.append(el('span',p.kind),el('span',stage(p)));body.append(meta,el('h3',p.name),el('p',p.summary));const end=el('div',undefined,'card-end');end.append(el('strong',price(p),'card-price'),el('span','→','card-arrow'));body.append(end);a.append(media,body);article.append(a);return article;
+ const body=el('div',undefined,'card-body'),meta=el('div',undefined,'card-meta');meta.append(el('span',p.groups.includes('games')?'':p.kind),el('span',stage(p)));body.append(meta,el('h3',p.name),el('p',p.summary));const end=el('div',undefined,'card-end');end.append(el('strong',price(p),'card-price'),el('span','→','card-arrow'));body.append(end);a.append(media,body);article.append(a);return article;
 }
 function feature(p,i){
  const slide=el('article',undefined,'feature-slide');slide.dataset.slide='';slide.id='feature-'+i;slide.hidden=i!==0;
  const art=el('div',undefined,'feature-art');if(p.art){const img=el('img');img.src=p.art;img.alt=p.name;img.decoding='async';if(i>0)img.loading='lazy';art.append(img)}else art.append(el('div',p.name,'type-art'));
- const copy=el('div',undefined,'feature-copy');copy.append(el('p',p.kind,'feature-meta'),el('h2',p.name),el('p',p.summary,'feature-description'));
+ const copy=el('div',undefined,'feature-copy');copy.append(el('p',p.groups.includes('games')?'':p.kind,'feature-meta'),el('h2',p.name),el('p',p.summary,'feature-description'));
  const bottom=el('div',undefined,'feature-bottom'),offer=el('div',undefined,'feature-offer');offer.append(el('span',stage(p)),el('strong',price(p)));const link=el('a','View product','button primary');link.href=slugUrl(p);bottom.append(offer,link);copy.append(bottom);slide.append(art,copy);return slide;
 }
 function featureChoice(p,i){
  const b=el('button',undefined,'feature-choice');b.type='button';b.dataset.slideTo=i;b.setAttribute('aria-controls','feature-'+i);b.setAttribute('aria-pressed',String(i===0));
  const thumb=el('span',undefined,'choice-image');if(p.art){const img=el('img');img.src=p.art;img.alt='';img.loading='lazy';thumb.append(img)}else thumb.append(el('span',p.name,'type-art'));
- const copy=el('span');copy.append(el('strong',p.name),el('small',p.kind));b.append(thumb,copy);return b;
+ const copy=el('span');copy.append(el('strong',p.name),el('small',p.groups.includes('games')?'':p.kind));b.append(thumb,copy);return b;
 }
 async function load(){
  const r=await fetch('/api/catalogue',{cache:'no-store'});if(!r.ok)throw Error('Catalogue unavailable');return r.json();

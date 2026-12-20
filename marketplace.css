@@ -18,6 +18,20 @@
 .market { margin: 0; min-width: 0; background: radial-gradient(ellipse 66rem 46rem at 7% 0%, #31133e 0%, transparent 72%), radial-gradient(ellipse 52rem 46rem at 100% 10%, #201a51 0%, transparent 71%), var(--base); color: var(--ink); font: 400 1rem/1.6 "Segoe UI", system-ui, sans-serif; }
 .market *, .market *::before, .market *::after { box-sizing: border-box; }
 .market [hidden] { display: none !important; }
+
+/* Nexus-style game details, scoped to published game pages */
+.market .tgw-game-details{width:100%;max-width:none;margin:2rem 0;display:grid;gap:1.6rem}
+.market .tgw-game-details section{min-width:0;margin:0}
+.market .tgw-game-details h2{font-size:1.35rem;font-weight:600;margin:0 0 .85rem}
+.market .tgw-game-description{white-space:pre-wrap;max-width:none;color:var(--muted);overflow-wrap:anywhere}
+.market .tgw-game-info-panel,.market .tgw-game-requirement{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1rem}
+.market .tgw-game-info-panel dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:1rem 1.4rem;margin:0}
+.market .tgw-game-field{min-width:0}.market .tgw-game-field dt{font-size:.8rem;color:var(--muted);margin-bottom:.35rem}.market .tgw-game-field dd{margin:0;overflow-wrap:anywhere}
+.market .tgw-game-info-panel .button{display:inline-flex;margin-top:1rem}
+.market .tgw-game-requirements{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+.market .tgw-game-requirement h3{font-size:1rem;font-weight:600;margin:0 0 .65rem}.market .tgw-game-requirement p{white-space:pre-wrap;color:var(--muted);overflow-wrap:anywhere}
+@media(max-width:600px){.market .tgw-game-requirements{grid-template-columns:1fr}}
+
 .market h1, .market h2, .market h3, .market p { margin: 0; }
 .market h1, .market h2, .market h3 { line-height: 1.13; text-wrap: balance; }
 .market a { color: inherit; }
@@ -355,3 +369,8 @@
  .market .nexus-download{padding:8px 10px;min-height:36px}
 }
 @media(max-width:390px){.market-wrap{width:calc(100% - 24px)}.market-mainnav{gap:12px}.market-mainnav a,.nav-menu summary{font-size:.85rem}.home-products{grid-template-columns:1fr!important}.store-intro{flex-wrap:wrap}.market .utility{padding:6px}.market .nexus-download{padding:6px 8px}}
+/* TGW catalogue card alignment */
+.market-card .card-meta{flex-wrap:nowrap;align-items:center;min-width:0}
+.market-card .card-meta span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.market-card .card-meta span+span{flex:none;white-space:nowrap}
+.market-card .card-end{margin-top:auto}

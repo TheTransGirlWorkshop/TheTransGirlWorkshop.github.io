@@ -1,5 +1,5 @@
 import {requestEnvironment} from '../_shared/request-environment.mjs';
-import {currency,service,gameFor,matches} from '../_shared/regional-pricing.mjs';
+import {currency,service,gameFor,matches,mergeGames} from '../_shared/regional-pricing.mjs';
 import {siteOrigin,sessionToken} from '../_shared/workshop-account.mjs';
 import {response,sameOrigin} from '../_shared/auth.mjs';
 
@@ -16,10 +16,12 @@ export async function onRequest({request,env}){
  const input=request.method==='POST'?await request.json():Object.fromEntries(new URL(request.url).searchParams);
  if(typeof input.slug!=='string'||! /^[a-z0-9][a-z0-9-]{0,63}$/.test(input.slug))return response({error:'Invalid product'},400);
  const row=await env.TGW_CATALOGUE_DB.prepare('SELECT published FROM catalogue WHERE id=1').first();
- const p=JSON.parse(row.published).products.find(p=>p.slug===input.slug);
- if(!p||p.visibility!=='Public'||p.availability!=='Paid purchase'||!['Released','Early Access'].includes(p.release)||['Cancelled','On Hold'].includes(p.development))return response({available:false,error:'This game is not available for purchase.'},409);
  const r=await upstream(env,'/catalogue?currency='+currency(request));if(!r.ok)throw Error('Catalogue unavailable');
- const g=gameFor(await r.json(),input.slug);const id=g?.key;
+ const games=await r.json();
+ const p=mergeGames(JSON.parse(row.published).products,games,service(env)).find(p=>p.slug===input.slug);
+ if(!p||p.visibility!=='Public'||p.availability!=='Paid purchase'||!['Released','Early Access'].includes(p.release)||['Cancelled','On Hold'].includes(p.development))return response({available:false,error:'This game is not available for purchase.'},409);
+
+ const g=gameFor(games,input.slug);const id=g?.key;
  const token=sessionToken(request);
  let signedIn=false,owned=false;
  if(token){const me=await upstream(env,'/me',token);if(me.ok){const data=await me.json();signedIn=data.user?.emailVerified===true&&!data.user?.banned;owned=signedIn&&data.games?.includes(id)===true}else if(![401,403].includes(me.status))throw Error('Account unavailable')}
